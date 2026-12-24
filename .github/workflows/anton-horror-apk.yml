@@ -1,0 +1,75 @@
+name: Build ANTON Android APK
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Anton-Horror/**'
+      - '.github/workflows/anton-horror-apk.yml'
+      - 'tools/generate_ambience.py'
+concurrency:
+  group: anton-android-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Set up Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v4
+      - name: Install Android SDK packages required by Godot 4.3
+        run: |
+          sdkmanager "cmdline-tools;latest" "platform-tools" "platforms;android-34" "build-tools;34.0.0" "ndk;23.2.8568313" "cmake;3.10.2.4988404"
+      - name: Verify Android toolchain
+        run: |
+          test -x "$JAVA_HOME/bin/java"
+          test -x "$ANDROID_HOME/platform-tools/adb"
+          test -d "$ANDROID_HOME/ndk/23.2.8568313"
+          test -d "$ANDROID_HOME/cmake/3.10.2.4988404"
+          java -version
+      - name: Configure Godot Android export paths
+        run: |
+          mkdir -p ~/.config/godot
+          cat > ~/.config/godot/editor_settings-4.tres <<EOF
+          [gd_resource type="EditorSettings" format=3]
+          [resource]
+          export/android/java_sdk_path = "$JAVA_HOME"
+          export/android/android_sdk_path = "$ANDROID_HOME"
+          EOF
+      - name: Download Godot 4.3
+        run: |
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_linux.x86_64.zip -O godot.zip
+          unzip -q godot.zip -d godot-bin
+          chmod +x godot-bin/Godot_v4.3-stable_linux.x86_64
+      - name: Install Godot export templates
+        run: |
+          mkdir -p ~/.local/share/godot/export_templates/4.3.stable
+          wget -q https://github.com/godotengine/godot/releases/download/4.3-stable/Godot_v4.3-stable_export_templates.tpz -O templates.tpz
+          unzip -q templates.tpz -d templates
+          cp templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
+          test -s ~/.local/share/godot/export_templates/4.3.stable/android_debug.apk
+          test -s ~/.local/share/godot/export_templates/4.3.stable/android_release.apk
+      - name: Generate original horror ambience
+        run: python3 tools/generate_ambience.py
+      - name: Import project
+        working-directory: Anton-Horror
+        run: ../godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit --verbose
+      - name: Smoke test main scene and scripts
+        working-directory: Anton-Horror
+        run: ../godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 3 --verbose
+      - name: Export debug APK
+        working-directory: Anton-Horror
+        run: |
+          mkdir -p build
+          ../godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path . --export-debug Android build/Anton.apk --verbose
+          test -s build/Anton.apk
+      - name: Upload APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANTON-Android-APK
+          path: Anton-Horror/build/Anton.apk
+          if-no-files-found: error
