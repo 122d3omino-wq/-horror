@@ -1,4 +1,5 @@
 name: Build ANTON Android APK
+# Audited workflow with bounded gameplay test execution
 on:
   workflow_dispatch:
   push:
