@@ -18,6 +18,12 @@ var animation_player: AnimationPlayer
 var model_loaded := false
 var is_granny := false
 var current_animation := ""
+const HALF_HEIGHT := 0.86
+var path := PackedVector3Array()
+var path_index := 0
+var repath := 0.0
+var stuck_timer := 0.0
+var stuck_from := Vector3.ZERO
 
 # Kept only as a temporary compatibility fallback while the supplied binary assets
 # are transferred into the repository. When the exact model files exist, this path
@@ -30,11 +36,14 @@ var fallback_right_arm: Node3D
 func _ready() -> void:
  home = global_position
  is_granny = name == "Бабушка"
+ floor_snap_length = 0.3
+ stuck_from = home
+ wander = _feet(home)
  _create_collision()
  _load_character_model()
  if not model_loaded:
   _build_fallback_character()
- _wander()
+ wait = randf_range(1,2)
 
 func _create_collision() -> void:
  var collision := CollisionShape3D.new()
@@ -56,6 +65,7 @@ func _load_character_model() -> void:
   return
  visual_root = Node3D.new()
  visual_root.name = "CharacterVisual"
+ visual_root.position.y = -HALF_HEIGHT
  add_child(visual_root)
  var model := packed.instantiate()
  model.name = "ImportedCharacter"
@@ -100,10 +110,10 @@ func _fit_model_to_capsule(model: Node3D, target_height: float) -> void:
   return
  var uniform_scale := target_height / bounds.size.y
  model.scale = Vector3.ONE * uniform_scale
- model.position.y -= bounds.position.y * uniform_scale
- # Keep the imported model centred over its collision capsule.
- model.position.x -= (bounds.position.x + bounds.size.x*0.5) * uniform_scale
- model.position.z -= (bounds.position.z + bounds.size.z*0.5) * uniform_scale
+ # Feet to y=0 and centred on the capsule, honouring the model's rotation.
+ var anchor := bounds.get_center()
+ anchor.y = bounds.position.y
+ model.position = -(model.basis * anchor)
 
 func _apply_grandpa_textures(root: Node) -> void:
  var color_tex := load(GRANDPA_COLOR) as Texture2D if ResourceLoader.exists(GRANDPA_COLOR) else null
@@ -143,6 +153,7 @@ func _find_animation_player(root: Node) -> void:
 func _build_fallback_character() -> void:
  visual_root = Node3D.new()
  visual_root.name = "TemporaryFallbackCharacter"
+ visual_root.position.y = 0.33 - HALF_HEIGHT # lowest leg point is y=-0.33
  add_child(visual_root)
  var skin := _character_material(Color(0.67,0.49,0.39),0.94)
  var dark_skin := _character_material(Color(0.43,0.30,0.25),0.98)
@@ -258,7 +269,9 @@ func _play_best_animation(preferred: Array[String]) -> void:
    break
  if selected.is_empty() and not names.is_empty():
   selected = names[0]
- if selected != current_animation:
+ if selected.is_empty():
+  return
+ if selected != current_animation or not animation_player.is_playing():
   current_animation = selected
   animation_player.play(selected)
 
@@ -278,30 +291,62 @@ func _make_fallback_limb(position: Vector3, color: Color) -> Node3D:
  pivot.add_child(mesh)
  return pivot
 
+func _feet(point: Vector3) -> Vector3:
+ return point - Vector3(0, HALF_HEIGHT, 0)
+
+func _flat(v: Vector3) -> float:
+ return Vector2(v.x, v.z).length()
+
+func _path_to(goal: Vector3) -> PackedVector3Array:
+ return NavigationServer3D.map_get_path(get_world_3d().navigation_map, _feet(global_position), goal, true)
+
 func _wander() -> void:
- wander = home + Vector3(randf_range(-2.5,2.5),0,randf_range(-2.5,2.5))
+ for attempt in range(8):
+  var candidate := _feet(home) + Vector3(randf_range(-2.5,2.5),0,randf_range(-2.5,2.5))
+  var found := _path_to(candidate)
+  # Accept only points that are really reachable on the same floor.
+  if found.size() > 1 and _flat(found[-1]-candidate) < 0.5 and absf(found[-1].y-candidate.y) < 0.4:
+   wander = found[-1]
+   break
  wait = randf_range(2,4)
+ repath = 0.0
 
 func _physics_process(delta: float) -> void:
- var chasing := target != null and is_instance_valid(target) and anger >= 25.0 and not target.get("hidden")
- var destination: Vector3 = target.global_position if chasing else wander
- var direction := destination - global_position
- direction.y = 0.0
- var moving := direction.length() > 0.45
+ var chasing: bool = target != null and is_instance_valid(target) and anger >= 25.0 and not target.get("hidden")
+ var goal: Vector3 = _feet(target.global_position) if chasing else wander
+ repath -= delta
+ if repath <= 0.0:
+  path = _path_to(goal)
+  path_index = 0
+  repath = 0.25 if chasing else 1.0
+ while path_index < path.size() and _flat(path[path_index]-global_position) < 0.2:
+  path_index += 1
+ var away := _flat(goal-global_position) > 0.45 or absf(goal.y-_feet(global_position).y) > 1.0
+ var moving := away and path_index < path.size()
  var speed := 2.9 if chasing else 0.9
  if moving:
+  var direction := path[path_index] - global_position
+  direction.y = 0.0
   direction = direction.normalized()
   velocity.x = direction.x * speed
   velocity.z = direction.z * speed
-  look_at(Vector3(destination.x,global_position.y,destination.z),Vector3.UP)
+  look_at(global_position + direction, Vector3.UP)
   walk_time += delta * (10.0 if chasing else 5.0)
  else:
   velocity.x = move_toward(velocity.x,0.0,5.0*delta)
   velocity.z = move_toward(velocity.z,0.0,5.0*delta)
-  if not chasing:
-   wait -= delta
-   if wait <= 0.0:
+ if not chasing and not moving:
+  wait -= delta
+  if wait <= 0.0:
+   _wander()
+ stuck_timer += delta
+ if stuck_timer >= 1.0:
+  if moving and global_position.distance_to(stuck_from) < 0.2:
+   repath = 0.0
+   if not chasing:
     _wander()
+  stuck_timer = 0.0
+  stuck_from = global_position
  if model_loaded and animation_player:
   if chasing:
    _play_best_animation(["run", "sprint", "walk"])

@@ -1,6 +1,8 @@
 extends Node3D
 const PLAYER=preload("res://scripts/player.gd")
 const NPC=preload("res://scripts/grandparent.gd")
+const TOUCH=preload("res://scripts/touch_controls.gd")
+var touch
 var player
 var npcs=[]
 var anger=0.0
@@ -23,6 +25,7 @@ func _ready():
  randomize()
  _load_user_settings()
  build_house()
+ build_navigation()
  player=CharacterBody3D.new()
  player.set_script(PLAYER)
  player.look_sensitivity_scale=camera_sensitivity
@@ -32,6 +35,9 @@ func _ready():
  spawn_npcs()
  build_hud()
  show_menu()
+ if get_tree().get_meta("autostart",false):
+  get_tree().remove_meta("autostart")
+  start_game()
 
 func mat(col,rough=0.9,metal=0.0):
  var m=StandardMaterial3D.new()
@@ -170,15 +176,16 @@ func build_house():
  # Interior partitions create a hallway, kitchen and living room.
  # Interior walls are split into sections, leaving passable door openings.
  box("Partition A north",Vector3(-3,1.5,-3.9),Vector3(.18,3,3.7),Color(.23,.22,.22))
- box("Partition A south",Vector3(-3,1.5,1.55),Vector3(.18,3,2.4),Color(.23,.22,.22))
+ box("Partition A south",Vector3(-3,1.5,1.325),Vector3(.18,3,1.95),Color(.23,.22,.22))
  box("Partition B north",Vector3(3,1.5,-1.7),Vector3(.18,3,2.6),Color(.23,.22,.22))
  box("Partition B south",Vector3(3,1.5,3.5),Vector3(.18,3,3.0),Color(.23,.22,.22))
  box("Upper partition A north",Vector3(-3,5.25,-3.9),Vector3(.18,2.7,3.7),Color(.18,.19,.20))
- box("Upper partition A south",Vector3(-3,5.25,1.55),Vector3(.18,2.7,2.4),Color(.18,.19,.20))
+ box("Upper partition A south",Vector3(-3,5.25,1.225),Vector3(.18,2.7,1.75),Color(.18,.19,.20))
  box("Upper partition B north",Vector3(3,5.25,-1.7),Vector3(.18,2.7,2.6),Color(.18,.19,.20))
  box("Upper partition B south",Vector3(3,5.25,3.5),Vector3(.18,2.7,3.0),Color(.18,.19,.20))
  for i in range(10):
-  box("Stair "+str(i),Vector3(-5.4+i*.52,.2+i*.36,3.4),Vector3(.60,.25,2.1),Color(.34,.23,.15))
+  decor("Stair "+str(i),Vector3(-5.4+i*.52,.2+i*.36,3.4),Vector3(.60,.25,2.1),Color(.34,.23,.15))
+ _add_stair_ramp()
  for side in [-1,1]:
   # Sloped handrails follow the full stair run; short balusters sit below them.
   var rail=decor("Stair handrail",Vector3(-3.05,2.25,3.4+side*.92),Vector3(5.15,.13,.13),Color(.20,.13,.085))
@@ -390,7 +397,7 @@ func build_house():
   decor("Lower wall panel rail",Vector3(0,1.02,z),Vector3(15.5,.10,.10),Color(.22,.145,.09))
   for x in [-6.8,-4.5,-2.2,0,2.2,4.5,6.8]:
    decor("Wall panel stile",Vector3(x,.62,z),Vector3(.07,.75,.07),Color(.20,.13,.085))
-   decor("Wall panel inset",Vector3(x+1.05,.62,z+.018),Vector3(1.9,.68,.025),Color(.28,.21,.16),false)
+   decor("Wall panel inset",Vector3(x+1.05,.62,z+.018),Vector3(1.9,.68,.025),Color(.28,.21,.16))
  for x in [-7.72,7.72]:
   decor("Side wall rail",Vector3(x,1.02,0),Vector3(.10,.10,11.5),Color(.22,.145,.09))
   for z in [-4.8,-2.4,0,2.4,4.8]:
@@ -430,7 +437,7 @@ func make_prop(n,p,s,k):
  return o
 
 func spawn_npcs():
- for spec in [["Бабушка",Vector3(-5,.9,-4)],["Дедушка",Vector3(5,.9,-4)]]:
+ for spec in [["Бабушка",Vector3(-6.8,.95,-2.6)],["Дедушка",Vector3(4.2,.95,-3.0)]]:
   var n=CharacterBody3D.new()
   n.name=spec[0]
   n.set_script(NPC)
@@ -444,8 +451,15 @@ func build_hud():
  add_child(hud)
  var cross=Label.new()
  cross.text="+"
- cross.position=Vector2(632,345)
  cross.add_theme_font_size_override("font_size",24)
+ cross.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ cross.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
+ cross.set_anchors_preset(Control.PRESET_CENTER)
+ cross.offset_left=-20
+ cross.offset_right=20
+ cross.offset_top=-20
+ cross.offset_bottom=20
+ cross.name="Crosshair"
  hud.add_child(cross)
  var status=Label.new()
  status.name="Status"
@@ -457,27 +471,12 @@ func build_hud():
  message.position=Vector2(18,48)
  message.add_theme_font_size_override("font_size",20)
  hud.add_child(message)
- var interact=btn("ДЕЙСТВИЕ",Vector2(1030,570),Vector2(210,70))
- interact.pressed.connect(interact_action)
- var hide=btn("ПРЯТАТЬСЯ",Vector2(1030,490),Vector2(210,65))
- hide.pressed.connect(toggle_hide)
- var sprint=btn("БЕГ",Vector2(25,590),Vector2(130,65))
- sprint.button_down.connect(func(): player.mobile_sprint=true)
- sprint.button_up.connect(func(): player.mobile_sprint=false)
- for spec in [["▲",Vector2(95,455),"forward"],["▼",Vector2(95,575),"back"],["◀",Vector2(25,515),"left"],["▶",Vector2(165,515),"right"]]:
-  var b=btn(spec[0],spec[1],Vector2(62,58))
-  b.button_down.connect(func(): player.set_mobile_move(spec[2],true))
-  b.button_up.connect(func(): player.set_mobile_move(spec[2],false))
-
-func btn(t,p,s):
- var b=Button.new()
- b.text=t
- b.position=p
- b.size=s
- b.add_theme_font_size_override("font_size",16)
- b.modulate=Color(1,1,1,.82)
- hud.add_child(b)
- return b
+ touch=Control.new()
+ touch.set_script(TOUCH)
+ touch.player=player
+ touch.action_pressed.connect(interact_action)
+ touch.hide_pressed.connect(toggle_hide)
+ hud.add_child(touch)
 
 func show_menu():
  hud.visible=false
@@ -676,6 +675,8 @@ func show_settings():
  note.text="Настройки сохраняются автоматически."
  content.add_child(note)
  add_child(d)
+ d.confirmed.connect(d.queue_free)
+ d.canceled.connect(d.queue_free)
  d.popup_centered()
 
 func start_game():
@@ -697,7 +698,7 @@ func interact_action():
  if not started or caught: return
  var cam=player.get_node("Head/Camera3D")
  var q=PhysicsRayQueryParameters3D.create(cam.global_position,cam.global_position-cam.global_transform.basis.z*3.2)
- q.exclude=[player]
+ q.exclude=[player.get_rid()]
  var hit=get_world_3d().direct_space_state.intersect_ray(q)
  if hit.is_empty(): return
  var o=hit.collider
@@ -720,6 +721,7 @@ func interact_action():
  match k:
   "vase":
    o.visible=false
+   o.get_child(1).set_deferred("disabled",true)
    say("Ваза разбита. Бабушка: «АНТО-О-ОН!»")
   "cabinet":
    o.scale.y=.55
@@ -783,7 +785,7 @@ func _process(d):
 
 func _can_see_player(npc: CharacterBody3D) -> bool:
  var origin := npc.global_position + Vector3.UP * 1.25
- var destination := player.global_position + Vector3.UP * 0.65
+ var destination: Vector3 = player.global_position + Vector3.UP * 0.65
  var query := PhysicsRayQueryParameters3D.create(origin, destination)
  query.exclude = [npc.get_rid(), player.get_rid()]
  query.collide_with_areas = false
@@ -791,30 +793,76 @@ func _can_see_player(npc: CharacterBody3D) -> bool:
  return hit.is_empty()
 
 func _show_caught_overlay() -> void:
- var overlay := ColorRect.new()
- overlay.name = "CaughtOverlay"
- overlay.color = Color(0.02, 0.01, 0.01, 0.94)
+ for n in npcs:
+  n.set_physics_process(false)
+  if n.animation_player: n.animation_player.pause()
+ touch.release_all()
+ touch.visible=false
+ var overlay=ColorRect.new()
+ overlay.name="CaughtOverlay"
+ overlay.color=Color(0.02,0.01,0.01,.94)
  overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
- overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+ overlay.mouse_filter=Control.MOUSE_FILTER_STOP
  hud.add_child(overlay)
- var panel := VBoxContainer.new()
- panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
- panel.position = Vector2(-230, -115)
- panel.size = Vector2(460, 230)
- panel.add_theme_constant_override("separation", 20)
- overlay.add_child(panel)
- var label := Label.new()
- label.text = "ПОПАЛСЯ!\\nАнтон, разговор будет долгим..."
- label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
- label.add_theme_font_size_override("font_size", 32)
- panel.add_child(label)
- var restart := Button.new()
- restart.text = "НАЧАТЬ ЗАНОВО"
- restart.custom_minimum_size = Vector2(320, 58)
- restart.pressed.connect(func(): get_tree().reload_current_scene())
- panel.add_child(restart)
- var main_menu := Button.new()
- main_menu.text = "В ГЛАВНОЕ МЕНЮ"
- main_menu.custom_minimum_size = Vector2(320, 58)
- main_menu.pressed.connect(func(): get_tree().reload_current_scene())
- panel.add_child(main_menu)
+ var center=CenterContainer.new()
+ center.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ overlay.add_child(center)
+ var stack=VBoxContainer.new()
+ stack.add_theme_constant_override("separation",20)
+ center.add_child(stack)
+ var label=Label.new()
+ label.text="ПОПАЛСЯ!\nАнтон, разговор будет долгим..."
+ label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ label.add_theme_font_size_override("font_size",32)
+ stack.add_child(label)
+ for spec in [["Restart","НАЧАТЬ ЗАНОВО",restart_game],["MainMenu","В ГЛАВНОЕ МЕНЮ",return_to_menu]]:
+  var b=Button.new()
+  b.name=spec[0]
+  b.text=spec[1]
+  b.custom_minimum_size=Vector2(320,58)
+  b.add_theme_font_size_override("font_size",22)
+  b.pressed.connect(spec[2])
+  stack.add_child(b)
+
+func restart_game():
+ get_tree().set_meta("autostart",true)
+ get_tree().reload_current_scene()
+
+func return_to_menu():
+ get_tree().reload_current_scene()
+
+func _add_stair_ramp():
+ # Steps are visual only: a CharacterBody3D cannot walk up 36 cm risers.
+ var low=Vector3(-5.9,.075,3.4)
+ var high=Vector3(-0.4,3.89,3.4)
+ var angle=atan2(high.y-low.y,high.x-low.x)
+ var body=StaticBody3D.new()
+ body.name="StairRamp"
+ body.position=(low+high)*.5-Vector3(-sin(angle),cos(angle),0)*.1
+ body.rotation.z=angle
+ var shape=BoxShape3D.new()
+ shape.size=Vector3(low.distance_to(high),.2,2.1)
+ var col=CollisionShape3D.new()
+ col.shape=shape
+ body.add_child(col)
+ add_child(body)
+
+func build_navigation():
+ var nm=NavigationMesh.new()
+ nm.geometry_parsed_geometry_type=NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
+ nm.cell_size=.1
+ nm.cell_height=.05
+ nm.agent_radius=.4
+ nm.agent_height=1.75
+ nm.agent_max_climb=.15
+ nm.agent_max_slope=45.0
+ var source=NavigationMeshSourceGeometryData3D.new()
+ NavigationServer3D.parse_source_geometry_data(nm,source,self)
+ NavigationServer3D.bake_from_source_geometry_data(nm,source)
+ var map=get_world_3d().navigation_map
+ NavigationServer3D.map_set_cell_size(map,nm.cell_size)
+ NavigationServer3D.map_set_cell_height(map,nm.cell_height)
+ var region=NavigationRegion3D.new()
+ region.name="Navigation"
+ region.navigation_mesh=nm
+ add_child(region)

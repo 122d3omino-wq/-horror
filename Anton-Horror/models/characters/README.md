@@ -4,10 +4,10 @@ The runtime loader expects these exact original user-supplied assets:
 
 - `granny/Granny.glb` — the supplied rigged Granny model, including its embedded materials and animation.
 - `grandpa/Village_Character_Grandpa.fbx` — the supplied Grandpa character FBX.
-- `grandpa/Village_Character_Grandpa_color.png`
-- `grandpa/Village_Character_Grandpa_normal.png`
-- `grandpa/Village_Character_Grandpa_roughness.png`
-- `grandpa/Village_Character_Grandpa_metallic.png`
+- `grandpa/Village_Character_Grandpa_color.webp`
+- `grandpa/Village_Character_Grandpa_normal.webp`
+- `grandpa/Village_Character_Grandpa_roughness.webp`
+- `grandpa/Village_Character_Grandpa_metallic.webp`
 
 The Grandpa maps are applied by `scripts/grandparent.gd` to the imported FBX mesh. The GLB and FBX are loaded as imported PackedScenes. The Granny loader plays the first imported AnimationPlayer clip if present; Grandpa does the same if its FBX contains a clip.
 

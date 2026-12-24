@@ -1,0 +1,200 @@
+extends Node
+# Headless gameplay tests. The runner lives under root so it survives scene reloads.
+var failures := 0
+var game
+
+func check(ok: bool, what: String) -> void:
+ print(("PASS  " if ok else "FAIL  ") + what)
+ if not ok: failures += 1
+
+func frames(n: int) -> void:
+ for i in n:
+  await get_tree().physics_frame
+
+func load_game() -> void:
+ await frames(5)
+ game = get_tree().current_scene
+
+func touch(index: int, pos: Vector2, pressed: bool) -> void:
+ var e := InputEventScreenTouch.new()
+ e.index = index
+ e.position = pos
+ e.pressed = pressed
+ game.touch._input(e)
+
+func drag(index: int, pos: Vector2, rel: Vector2) -> void:
+ var e := InputEventScreenDrag.new()
+ e.index = index
+ e.position = pos
+ e.relative = rel
+ game.touch._input(e)
+
+func park_npcs() -> void:
+ for n in game.npcs:
+  n.set_physics_process(false)
+  n.global_position = Vector3(30, 1, 30)
+
+func walk(yaw: float, n: int) -> void:
+ game.player.rotation.y = yaw
+ game.player.mobile_move.forward = true
+ await frames(n)
+ game.player.mobile_move.forward = false
+
+func _ready() -> void:
+ get_tree().change_scene_to_file("res://scenes/main.tscn")
+ await load_game()
+ check(game != null and game.has_method("start_game"), "main scene and scripts load")
+ check(game.menu != null and not game.hud.visible, "main menu shown on launch")
+ game.start_game()
+ await frames(30)
+ var p = game.player
+
+ # Stairs
+ park_npcs()
+ p.global_position = Vector3(-6.6, 0.95, 3.6)
+ await walk(-PI / 2, 150)
+ check(p.global_position.y > 4.5, "player climbs to 2nd floor (y=%.2f)" % p.global_position.y)
+ await walk(PI / 2, 150)
+ check(p.global_position.y < 1.2, "player walks back down (y=%.2f)" % p.global_position.y)
+
+ # Multitouch
+ p.global_position = Vector3(0, 0.95, 4.5)
+ var yaw: float = p.rotation.y
+ var run: Vector2 = game.touch.rect_of("sprint").get_center()
+ touch(0, game.touch.rect_of("forward").get_center(), true)
+ touch(1, run, true)
+ touch(2, Vector2(700, 300), true)
+ drag(2, Vector2(750, 300), Vector2(50, 0))
+ check(p.mobile_move.forward and p.mobile_sprint and p.rotation.y != yaw, "move + sprint + look with 3 fingers")
+ touch(1, run, false)
+ check(p.mobile_move.forward and not p.mobile_sprint, "lifting one finger keeps the others")
+ game.touch.release_all()
+ check(not p.mobile_move.forward, "release_all clears input")
+
+ # Layout on wide, 4:3 and base screens
+ for screen in [Vector2i(1600, 720), Vector2i(1280, 960), Vector2i(1280, 720)]:
+  get_tree().root.content_scale_size = screen
+  get_tree().root.size = screen
+  await frames(3)
+  var view: Vector2 = game.touch.size
+  var inside := true
+  for key in game.touch.LAYOUT:
+   inside = inside and Rect2(Vector2.ZERO, view).encloses(game.touch.panels[key].get_rect())
+   for other in game.touch.LAYOUT:
+    if key < other: inside = inside and not game.touch.rect_of(key).intersects(game.touch.rect_of(other))
+  var right: float = view.x - game.touch.rect_of("action").end.x
+  var cross: Control = game.hud.find_child("Crosshair", true, false)
+  check(inside and is_equal_approx(right, 30.0), "buttons fit %s without overlap" % view)
+  check(cross.get_rect().get_center().distance_to(view / 2) < 1.0, "crosshair centred at %s" % view)
+ get_tree().root.content_scale_size = Vector2i(1280, 720)
+
+ # NPC grounding and navigation
+ var granny = game.npcs[0]
+ granny.global_position = Vector3(-6.8, 0.95, -2.6)
+ granny.set_physics_process(true)
+ await frames(30)
+ var feet: float = granny.global_position.y - granny.HALF_HEIGHT
+ check(absf(feet - 0.075) < 0.05, "NPC capsule rests on floor (feet %.3f)" % feet)
+ var lowest := INF
+ for mesh in granny.visual_root.find_children("*", "MeshInstance3D", true, false):
+  var box: AABB = mesh.global_transform * mesh.get_aabb()
+  lowest = minf(lowest, box.position.y)
+ check(absf(lowest - 0.075) < 0.06, "NPC visual touches floor (lowest %.3f)" % lowest)
+
+ var routes := {
+  "through a doorway": [Vector3(-6.8, 0.95, -2.6), Vector3(0, 0.95, 1.0)],
+  "across the whole ground floor": [Vector3(-6.8, 0.95, -2.6), Vector3(6.5, 0.95, 3.5)],
+  "up the stairs": [Vector3(-6.8, 0.95, -2.6), Vector3(1.5, 4.8, 1.0)],
+  "down the stairs": [Vector3(1.5, 4.8, 1.0), Vector3(-6.8, 0.95, -2.6)],
+ }
+ for label in routes:
+  granny.global_position = routes[label][0]
+  granny.repath = 0.0
+  p.global_position = routes[label][1]
+  p.set_physics_process(false)
+  granny.anger = 100.0
+  granny.target = p
+  var best := INF
+  for i in 900:
+   granny.anger = 100.0
+   granny.target = p
+   # keep game logic from ending the run when she arrives
+   game.caught = true
+   await get_tree().physics_frame
+   best = minf(best, granny.global_position.distance_to(p.global_position))
+   if best < 1.15: break
+  check(best < 1.15, "NPC reaches player " + label + " (closest %.2f)" % best)
+ game.caught = false
+ granny.set_physics_process(false)
+
+ # No catching through a wall
+ granny.global_position = Vector3(-3.5, 0.95, -4.0)
+ p.global_position = Vector3(-2.55, 0.95, -4.0)
+ await frames(3)
+ check(not game.caught, "not caught through a wall")
+
+ # Catching still works where it should be possible
+ game.caught = true # only the ray is tested here
+ for spot in [["on the stairs", Vector3(-3.0, 3.0, 3.6)], ["upstairs", Vector3(1.5, 4.8, 1.0)]]:
+  granny.global_position = spot[1]
+  p.global_position = spot[1] + Vector3(0.8, 0, 0)
+  await get_tree().physics_frame
+  check(game._can_see_player(granny), "visibility ray is clear " + spot[0])
+
+ granny.global_position = Vector3(30, 1, 30)
+ game.caught = false
+
+ # Settings and audio
+ game.show_settings()
+ await frames(3)
+ var sliders: Array = game.find_children("*", "HSlider", true, false)
+ check(sliders.size() == 3, "settings has 3 sliders")
+ sliders[0].value = 0.5
+ sliders[1].value = 0.25
+ sliders[2].value = 1.5
+ var cfg := ConfigFile.new()
+ cfg.load("user://settings.cfg")
+ check(is_equal_approx(cfg.get_value("audio", "music_volume", -1.0), 0.25), "settings are saved")
+ check(absf(AudioServer.get_bus_volume_db(AudioServer.get_bus_index("Music")) - linear_to_db(0.25)) < 0.1, "music slider drives Music bus")
+ check(absf(AudioServer.get_bus_volume_db(0) - linear_to_db(0.5)) < 0.1, "master slider drives Master bus")
+ check(p.look_sensitivity_scale == 1.5, "sensitivity applied")
+ check(AudioManager.music_player != null and AudioManager.music_player.playing, "music stream is playing")
+ check(AudioManager.ambience_player != null and AudioManager.ambience_player.playing, "ambience stream is playing")
+
+ # Interaction
+ p.global_position = Vector3(-5.2, 0.95, -0.2)
+ p.rotation.y = 0.0
+ p.pitch = -0.2
+ p.get_node("Head").rotation.x = -0.2
+ await frames(3)
+ game.interact_action()
+ check(game.chaos == 1, "action button interacts with the vase")
+
+ # Caught screen, restart, menu
+ for button_name in ["Restart", "MainMenu"]:
+  if not game.started:
+   game.start_game()
+  await frames(3)
+  game.player.global_position = Vector3(0, 0.95, 4.5)
+  game.npcs[0].global_position = Vector3(0.8, 0.95, 4.5)
+  await frames(5)
+  check(game.caught, "catching works before " + button_name)
+  var button = game.hud.find_child(button_name, true, false)
+  check(button != null, button_name + " button exists")
+  var shown: Array = game.hud.find_child("CaughtOverlay", true, false).find_children("*", "Label", true, false)
+  check(shown[0].text.contains("\n") and not shown[0].text.contains("\\n"), "caught text has a real line break")
+  var parked: Vector3 = game.npcs[1].global_position
+  await frames(20)
+  check(game.npcs[1].global_position == parked and not game.npcs[1].is_physics_processing(), "NPCs stop after the catch")
+  var old = game
+  button.pressed.emit()
+  await load_game()
+  check(game != old and not game.caught and game.chaos == 0, button_name + " gives a fresh game state")
+  if button_name == "Restart":
+   check(game.started and game.hud.visible, "restart goes straight into play")
+  else:
+   check(not game.started and game.menu != null, "main menu is shown")
+
+ DirAccess.remove_absolute(ProjectSettings.globalize_path("user://settings.cfg"))
+ print("FAILURES: %d" % failures)
+ get_tree().quit(1 if failures else 0)
