@@ -781,7 +781,7 @@ func _process(d):
    _show_caught_overlay()
    break
 
-func _can_see_player(npc: Node3D) -> bool:
+func _can_see_player(npc: CharacterBody3D) -> bool:
  var origin := npc.global_position + Vector3.UP * 1.25
  var destination := player.global_position + Vector3.UP * 0.65
  var query := PhysicsRayQueryParameters3D.create(origin, destination)
