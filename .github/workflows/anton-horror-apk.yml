@@ -60,7 +60,13 @@ jobs:
         run: ../godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit --verbose
       - name: Smoke test main scene and scripts
         working-directory: Anton-Horror
-        run: ../godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 3 --verbose
+        run: |
+          set -o pipefail
+          ../godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path . --quit-after 8 --verbose 2>&1 | tee /tmp/godot-smoke.log
+          if grep -E "SCRIPT ERROR|Parse Error|Failed to load script" /tmp/godot-smoke.log; then
+            echo "Godot reported script errors"
+            exit 1
+          fi
       - name: Export debug APK
         working-directory: Anton-Horror
         run: |

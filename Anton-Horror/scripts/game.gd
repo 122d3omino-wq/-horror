@@ -772,21 +772,49 @@ func _process(d):
  for n in npcs:
   n.anger=anger
   n.target=player if anger>=25 else null
-  if n.global_position.distance_to(player.global_position)<1.15 and not player.hidden and not caught:
+  if n.global_position.distance_to(player.global_position)<1.15 and not player.hidden and not caught and _can_see_player(n):
    caught=true
    Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
-   say("ТЕБЯ ПОЙМАЛИ. Бабушка и дедушка всё увидели.",8)
+   player.set_physics_process(false)
    if has_node("/root/AudioManager"):
     AudioManager.play_sfx("creak")
-   var overlay=ColorRect.new()
-   overlay.color=Color(0.02,0.01,0.01,.88)
-   overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-   hud.add_child(overlay)
-   var label=Label.new()
-   label.text="ПОПАЛСЯ!\nАнтон, разговор будет долгим..."
-   label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
-   label.vertical_alignment=VERTICAL_ALIGNMENT_CENTER
-   label.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
-   label.add_theme_font_size_override("font_size",36)
-   overlay.add_child(label)
+   _show_caught_overlay()
    break
+
+func _can_see_player(npc: Node3D) -> bool:
+ var origin := npc.global_position + Vector3.UP * 1.25
+ var destination := player.global_position + Vector3.UP * 0.65
+ var query := PhysicsRayQueryParameters3D.create(origin, destination)
+ query.exclude = [npc.get_rid(), player.get_rid()]
+ query.collide_with_areas = false
+ var hit := get_world_3d().direct_space_state.intersect_ray(query)
+ return hit.is_empty()
+
+func _show_caught_overlay() -> void:
+ var overlay := ColorRect.new()
+ overlay.name = "CaughtOverlay"
+ overlay.color = Color(0.02, 0.01, 0.01, 0.94)
+ overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ overlay.mouse_filter = Control.MOUSE_FILTER_STOP
+ hud.add_child(overlay)
+ var panel := VBoxContainer.new()
+ panel.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+ panel.position = Vector2(-230, -115)
+ panel.size = Vector2(460, 230)
+ panel.add_theme_constant_override("separation", 20)
+ overlay.add_child(panel)
+ var label := Label.new()
+ label.text = "ПОПАЛСЯ!\\nАнтон, разговор будет долгим..."
+ label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+ label.add_theme_font_size_override("font_size", 32)
+ panel.add_child(label)
+ var restart := Button.new()
+ restart.text = "НАЧАТЬ ЗАНОВО"
+ restart.custom_minimum_size = Vector2(320, 58)
+ restart.pressed.connect(func(): get_tree().reload_current_scene())
+ panel.add_child(restart)
+ var main_menu := Button.new()
+ main_menu.text = "В ГЛАВНОЕ МЕНЮ"
+ main_menu.custom_minimum_size = Vector2(320, 58)
+ main_menu.pressed.connect(func(): get_tree().reload_current_scene())
+ panel.add_child(main_menu)

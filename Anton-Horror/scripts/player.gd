@@ -35,6 +35,12 @@ func _input(e):
   pitch=clamp(pitch-e.relative.y*0.004*look_sensitivity_scale,-1.3,1.3)
   $Head.rotation.x=pitch
 func set_mobile_move(k,v): mobile_move[k]=v
+func look(rel: Vector2) -> void:
+ if hidden:
+  return
+ rotate_y(-rel.x * 0.004 * look_sensitivity_scale)
+ pitch=clamp(pitch-rel.y*0.004*look_sensitivity_scale,-1.3,1.3)
+ $Head.rotation.x=pitch
 func hide_in_closet(): hidden=!hidden
 func _physics_process(d):
  if hidden:
@@ -48,8 +54,11 @@ func _physics_process(d):
  var sp=5.0 if fast else 3.4
  velocity.x=v.x*sp
  velocity.z=v.z*sp
- if not is_on_floor(): velocity.y-=18*d
- else: velocity.y=0
+ if not is_on_floor():
+  velocity.y-=18*d
+ else:
+  velocity.y=0
+  apply_floor_snap()
  move_and_slide()
  if moving:
   bob_time+=d*(12.0 if fast else 8.0)
