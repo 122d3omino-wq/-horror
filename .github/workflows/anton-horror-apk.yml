@@ -60,7 +60,6 @@ jobs:
         run: |
           set -o pipefail
           ../godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit 2>&1 | tee import.log
-          # Godot exits with 0 even when a script fails to compile.
           ! grep -E "SCRIPT ERROR|Parse Error|Failed to load script" import.log
       - name: Smoke test main scene and scripts
         working-directory: Anton-Horror
@@ -76,22 +75,8 @@ jobs:
         run: |
           set -o pipefail
           timeout --signal=TERM --kill-after=30s 10m ../godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --fixed-fps 60 --path . res://tests/tests.tscn 2>&1 | tee tests.log
-          # Godot exits with 0 even when a script fails to compile.
           ! grep -E "SCRIPT ERROR|Parse Error|Failed to load script" tests.log
-          grep -q '^FAILURES: 0
-      - name: Export debug APK
-        working-directory: Anton-Horror
-        run: |
-          mkdir -p build
-          ../godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path . --export-debug Android build/Anton.apk --verbose
-          test -s build/Anton.apk
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: ANTON-Android-APK
-          path: Anton-Horror/build/Anton.apk
-          if-no-files-found: error
- tests.log
+          grep -q '^FAILURES: 0$' tests.log
           test "$(grep -c '^PASS  ' tests.log)" -eq 42
       - name: Export debug APK
         working-directory: Anton-Horror
