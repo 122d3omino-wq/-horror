@@ -1,11 +1,7 @@
 extends CharacterBody3D
 
 const GRANNY_MODEL := "res://models/characters/granny/Granny.glb"
-const GRANDPA_MODEL := "res://models/characters/grandpa/Village_Character_Grandpa.fbx"
-const GRANDPA_COLOR := "res://models/characters/grandpa/Village_Character_Grandpa_color.webp"
-const GRANDPA_NORMAL := "res://models/characters/grandpa/Village_Character_Grandpa_normal.webp"
-const GRANDPA_ROUGHNESS := "res://models/characters/grandpa/Village_Character_Grandpa_roughness.webp"
-const GRANDPA_METALLIC := "res://models/characters/grandpa/Village_Character_Grandpa_metallic.webp"
+const GRANDPA_MODEL := "res://models/characters/grandpa/Grandpa.glb"
 
 var anger := 0.0
 var target: Node3D
@@ -70,11 +66,9 @@ func _load_character_model() -> void:
  var model := packed.instantiate()
  model.name = "ImportedCharacter"
  visual_root.add_child(model)
- # The supplied Granny GLB is a small, fully rigged mesh. Grandpa's FBX is
- # authored at approximately human scale, so the two use separate scale factors.
+ # Both supplied GLBs contain embedded materials and full humanoid rigs.
+ # Their local forward axis is +Z; rotate to Godot CharacterBody3D forward (-Z).
  model.rotation_degrees.y = 180.0
- if not is_granny:
-  _apply_grandpa_textures(model)
  _fit_model_to_capsule(model, 1.78 if is_granny else 1.88)
  _find_animation_player(model)
  if animation_player:
@@ -114,35 +108,6 @@ func _fit_model_to_capsule(model: Node3D, target_height: float) -> void:
  var anchor := bounds.get_center()
  anchor.y = bounds.position.y
  model.position = -(model.basis * anchor)
-
-func _apply_grandpa_textures(root: Node) -> void:
- var color_tex := load(GRANDPA_COLOR) as Texture2D if ResourceLoader.exists(GRANDPA_COLOR) else null
- var normal_tex := load(GRANDPA_NORMAL) as Texture2D if ResourceLoader.exists(GRANDPA_NORMAL) else null
- var rough_tex := load(GRANDPA_ROUGHNESS) as Texture2D if ResourceLoader.exists(GRANDPA_ROUGHNESS) else null
- var metal_tex := load(GRANDPA_METALLIC) as Texture2D if ResourceLoader.exists(GRANDPA_METALLIC) else null
- var material := StandardMaterial3D.new()
- if color_tex:
-  material.albedo_texture = color_tex
-  material.albedo_color = Color.WHITE
- material.roughness = 0.82
- if rough_tex:
-  material.roughness_texture = rough_tex
- if normal_tex:
-  material.normal_enabled = true
-  material.normal_texture = normal_tex
- if metal_tex:
-  material.metallic_texture = metal_tex
-  material.metallic = 0.12
- _apply_material_recursive(root, material)
-
-func _apply_material_recursive(node: Node, material: Material) -> void:
- if node is MeshInstance3D:
-  var mesh_instance := node as MeshInstance3D
-  if mesh_instance.mesh:
-   for surface in range(mesh_instance.mesh.get_surface_count()):
-    mesh_instance.set_surface_override_material(surface, material)
- for child in node.get_children():
-  _apply_material_recursive(child, material)
 
 func _find_animation_player(root: Node) -> void:
  if root is AnimationPlayer and animation_player == null:
@@ -274,6 +239,18 @@ func _play_best_animation(preferred: Array[String]) -> void:
  if selected != current_animation or not animation_player.is_playing():
   current_animation = selected
   animation_player.play(selected)
+
+func play_catch() -> void:
+ if animation_player == null:
+  return
+ for animation_name in animation_player.get_animation_list():
+  if animation_name.to_lower().contains("catch"):
+   var clip := animation_player.get_animation(animation_name)
+   clip.loop_mode = Animation.LOOP_NONE
+   current_animation = animation_name
+   animation_player.speed_scale = 1.0
+   animation_player.play(animation_name)
+   return
 
 func _make_fallback_limb(position: Vector3, color: Color) -> Node3D:
  var pivot := Node3D.new()
