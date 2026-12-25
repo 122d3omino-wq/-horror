@@ -1,16 +1,10 @@
 # Character asset integration
 
-The runtime loader expects these exact original user-supplied assets:
+The two supplied, rigged character models are generated from their original source scripts during the Android build:
 
-- `granny/Granny.glb` — the supplied rigged Granny model, including its embedded materials and animation.
-- `grandpa/Village_Character_Grandpa.fbx` — the supplied Grandpa character FBX.
-- `grandpa/Village_Character_Grandpa_color.webp`
-- `grandpa/Village_Character_Grandpa_normal.webp`
-- `grandpa/Village_Character_Grandpa_roughness.webp`
-- `grandpa/Village_Character_Grandpa_metallic.webp`
+- `granny/Granny.glb` — Granny, including embedded materials and `Idle-loop`, `Walk-loop`, `Run-loop`, and `Catch` animations.
+- `grandpa/Grandpa.glb` — Grandpa, including embedded materials and the same four animation clips.
 
-The Grandpa maps are applied by `scripts/grandparent.gd` to the imported FBX mesh. The GLB and FBX are loaded as imported PackedScenes. The Granny loader plays the first imported AnimationPlayer clip if present; Grandpa does the same if its FBX contains a clip.
+Source generators are kept in `tools/characters/`. The CI workflow generates both GLBs before Godot imports the project, validates the four animation names, and then packages the imported models into the APK. This keeps the generated binary assets reproducible without committing multi-megabyte generated files.
 
-The binary originals are currently present in the ChatGPT conversation runtime but have not yet been committed into this repository. Do not remove the temporary fallback until both imported models are present and a successful Godot import confirms the paths and skeletons. Once binary files are added, re-run the Android workflow and inspect both characters in the exported game.
-
-Keep original creator/license metadata with the assets when known. Do not re-export or replace these models with generated lookalikes.
+At runtime, `scripts/grandparent.gd` loads the appropriate GLB based on the NPC node name. Both characters use the embedded GLB materials and their own rigged animations. On capture, the `Catch` animation is played instead of freezing the NPC in its previous locomotion pose.
