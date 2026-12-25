@@ -1,0 +1,4 @@
+parts=15
+raw_size=1265004
+b64_size=1686672
+md5=45bd17460a4bb575f169ecee3dc925af
