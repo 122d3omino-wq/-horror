@@ -462,7 +462,7 @@ func _build_reference_floorplan() -> void:
  # Cross-partitions establish the four rooms on each floor, with door openings.
  for floor_y in [1.5,5.25]:
   for side in [-1.0,1.0]:
-   var center_x := side * 5.45
+   var center_x: float = side * 5.45
    for segment in [-1.65,1.65]:
     box("Room divider",Vector3(center_x+segment,floor_y,0),Vector3(1.45,2.85,.18),Color(.20,.15,.11))
    for edge_x in [center_x-0.65,center_x+0.65]:
@@ -577,7 +577,7 @@ func _build_reference_floorplan() -> void:
   ["СПАЛЬНЯ БАБКИ И ДЕДА",Vector3(-5.4,6.25,5.68),false],
   ["КОМНАТА АНТОНА",Vector3(5.3,6.25,5.68),false]
  ]:
-  var plaque := decor("Room name plaque",label_spec[1],Vector3(1.6,.28,.035),Color(.12,.085,.055))
+  var plaque: Node3D = decor("Room name plaque",label_spec[1],Vector3(1.6,.28,.035),Color(.12,.085,.055))
   var label := Label3D.new()
   label.text=label_spec[0]
   label.font_size=28
