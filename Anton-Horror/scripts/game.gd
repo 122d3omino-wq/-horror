@@ -795,7 +795,8 @@ func _can_see_player(npc: CharacterBody3D) -> bool:
 func _show_caught_overlay() -> void:
  for n in npcs:
   n.set_physics_process(false)
-  if n.animation_player: n.animation_player.pause()
+  if n.has_method("play_catch"):
+   n.play_catch()
  touch.release_all()
  touch.visible=false
  var overlay=ColorRect.new()
