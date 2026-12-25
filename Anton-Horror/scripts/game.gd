@@ -430,6 +430,162 @@ func build_house():
  water_mesh.visible=false
  add_child(water_mesh)
 
+ # The room plan is split into four readable rooms around the central hall.
+ _build_reference_floorplan()
+
+func _hide_reference_old_furniture() -> void:
+ var old_names = [
+  "Sofa base","Sofa back","Sofa cushion","Coffee table","Table leg",
+  "Kitchen counter","Kitchen base","Cabinet door","Sink","Dining table",
+  "Chair seat","Chair back","Refrigerator body","Refrigerator door","Fridge handle",
+  "Stove top","Kitchen upper cabinet","Kitchen cabinet handle","Kitchen chopping board",
+  "Ceramic bowl","Dining plate","Dining cup","Bed frame","Mattress","Pillow",
+  "Bedside table","Bedside lamp base","Bedside lamp shade"
+ ]
+ for node in get_children():
+  if node.name in old_names:
+   node.visible = false
+   for child in node.get_children():
+    if child is CollisionShape3D:
+     child.set_deferred("disabled", true)
+
+func _build_reference_floorplan() -> void:
+ _hide_reference_old_furniture()
+ var wood := Color(0.30,0.19,0.12)
+ var dark_wood := Color(0.17,0.105,0.065)
+ var pale := Color(0.62,0.58,0.49)
+ var tile := Color(0.43,0.42,0.37)
+ var red := Color(0.28,0.075,0.065)
+ var blue := Color(0.10,0.17,0.27)
+ var green := Color(0.12,0.22,0.14)
+
+ # Cross-partitions establish the four rooms on each floor, with door openings.
+ for floor_y in [1.5,5.25]:
+  for side in [-1.0,1.0]:
+   var center_x := side * 5.45
+   for segment in [-1.65,1.65]:
+    box("Room divider",Vector3(center_x+segment,floor_y,0),Vector3(1.45,2.85,.18),Color(.20,.15,.11))
+   for edge_x in [center_x-0.65,center_x+0.65]:
+    decor("Room doorway post",Vector3(edge_x,floor_y,0),Vector3(.16,2.85,.22),dark_wood)
+   decor("Room doorway lintel",Vector3(center_x, floor_y+1.35,0),Vector3(1.45,.16,.22),dark_wood)
+
+ # FIRST FLOOR — pantry (north-west).
+ decor("Pantry rug",Vector3(-5.4,.09,-3.8),Vector3(3.7,.025,3.5),Color(.19,.13,.09))
+ for z in [-5.0,-3.8,-2.6]:
+  box("Pantry shelving",Vector3(-7.15,1.35,z),Vector3(.42,2.45,.92),dark_wood)
+  for y in [.55,1.15,1.75,2.25]:
+   decor("Pantry shelf",Vector3(-6.88,y,z),Vector3(.78,.08,.92),wood)
+   for i in range(3):
+    decor("Pantry jar",Vector3(-6.92+i*.22,y+.16,z),Vector3(.13,.28,.16),[Color(.34,.23,.12),Color(.23,.29,.19),Color(.42,.18,.12)][i%3])
+ box("Pantry chest",Vector3(-4.3,.55,-4.5),Vector3(1.1,1.0,.75),wood)
+
+ # FIRST FLOOR — bathroom (north-east), tiled with tub, sink and toilet.
+ box("Bathroom tiled floor",Vector3(5.35,.09,-3.7),Vector3(4.7,.035,4.2),tile,false)
+ box("Bathroom bathtub",Vector3(6.45,.48,-4.35),Vector3(1.55,.72,2.05),pale)
+ decor("Bathtub inner basin",Vector3(6.45,.86,-4.35),Vector3(1.28,.08,1.78),Color(.72,.70,.62))
+ box("Bathroom sink pedestal",Vector3(4.0,.62,-2.75),Vector3(.42,1.1,.42),pale)
+ decor("Bathroom sink basin",Vector3(4.0,1.2,-2.75),Vector3(.95,.16,.62),Color(.70,.68,.59))
+ decor("Bathroom mirror",Vector3(4.0,2.15,-5.72),Vector3(1.0,1.1,.08),Color(.35,.40,.41))
+ box("Bathroom toilet base",Vector3(5.1,.35,-2.5),Vector3(.62,.55,.82),pale)
+ decor("Bathroom toilet seat",Vector3(5.1,.66,-2.5),Vector3(.68,.12,.88),Color(.72,.70,.62))
+ decor("Bathroom shower curtain",Vector3(6.2,1.55,-3.1),Vector3(.08,2.25,1.65),blue)
+
+ # FIRST FLOOR — kitchen (south-west): cabinets, stove, fridge and dining table.
+ decor("Kitchen rug tile",Vector3(-5.4,.09,3.7),Vector3(4.5,.025,4.1),tile)
+ box("Kitchen worktop",Vector3(-6.7,1.0,4.45),Vector3(1.2,.18,2.6),wood)
+ box("Kitchen lower cabinets",Vector3(-6.7,.52,4.45),Vector3(1.12,.82,2.5),dark_wood)
+ for z in [3.45,4.45,5.45]:
+  decor("Kitchen cabinet front",Vector3(-6.08,.55,z),Vector3(.05,.62,.86),wood)
+ box("Kitchen refrigerator",Vector3(-7.0,1.3,1.55),Vector3(.9,2.4,.95),Color(.48,.47,.42))
+ box("Kitchen stove",Vector3(-5.75,1.12,4.4),Vector3(.85,.12,.85),Color(.12,.12,.12))
+ for x in [-6.0,-5.5]:
+  for z in [4.15,4.65]:
+   var burner := MeshInstance3D.new()
+   var burner_mesh := CylinderMesh.new()
+   burner_mesh.top_radius=.13
+   burner_mesh.bottom_radius=.13
+   burner_mesh.height=.035
+   burner.mesh=burner_mesh
+   burner.position=Vector3(x,1.2,z)
+   burner.material_override=mat(Color(.035,.035,.035),.4,.5)
+   add_child(burner)
+ box("Kitchen dining table",Vector3(-4.7,.9,2.6),Vector3(2.15,.14,1.25),wood)
+ for x in [-5.55,-3.85]:
+  for z in [2.05,3.15]:
+   box("Kitchen chair seat",Vector3(x,.52,z),Vector3(.58,.12,.58),dark_wood)
+   decor("Kitchen chair back",Vector3(x,.95,z+.25),Vector3(.58,.82,.10),wood)
+ for x in [-5.4,-4.2]:
+  decor("Kitchen plate",Vector3(x,1.0,2.55),Vector3(.34,.035,.34),pale)
+
+ # FIRST FLOOR — living room (south-east).
+ decor("Living room rug",Vector3(5.25,.10,3.7),Vector3(3.8,.035,3.5),red)
+ box("Living sofa base",Vector3(6.65,.48,4.0),Vector3(1.0,.62,2.6),green)
+ box("Living sofa back",Vector3(7.05,1.0,4.0),Vector3(.22,.95,2.6),green)
+ for z in [3.15,4.0,4.85]:
+  decor("Living sofa cushion",Vector3(6.55,.83,z),Vector3(.82,.18,.78),Color(.18,.29,.19))
+ box("Living coffee table",Vector3(4.55,.55,3.4),Vector3(1.45,.12,.85),wood)
+ for x in [4.0,5.1]:
+  for z in [3.05,3.75]:
+   decor("Living table leg",Vector3(x,.28,z),Vector3(.09,.52,.09),dark_wood)
+ decor("Living room cabinet",Vector3(4.15,1.05,5.45),Vector3(1.25,1.9,.55),dark_wood)
+
+ # SECOND FLOOR — grandpa's workshop (north-west).
+ decor("Workshop floor mat",Vector3(-5.4,3.91,-3.8),Vector3(4.4,.025,3.8),Color(.20,.14,.09))
+ box("Workshop workbench",Vector3(-5.55,4.75,-4.5),Vector3(3.1,.16,.95),wood)
+ for x in [-6.85,-5.55,-4.25]:
+  decor("Workshop bench leg",Vector3(x,4.25,-4.5),Vector3(.12,.9,.12),dark_wood)
+ for i in range(5):
+  decor("Workshop tool",Vector3(-6.7+i*.52,4.9,-4.48),Vector3(.12,.28,.12),Color(.42,.38,.30))
+ box("Workshop tool cabinet",Vector3(-7.1,4.85,-2.25),Vector3(.85,1.7,.75),dark_wood)
+ for y in [4.35,4.85,5.35]:
+  decor("Workshop drawer",Vector3(-6.62,y,-2.25),Vector3(.06,.32,.58),wood)
+
+ # SECOND FLOOR — closet (north-east).
+ for x in [4.1,5.5,6.9]:
+  box("Upstairs closet shelf",Vector3(x,5.45,-4.9),Vector3(1.15,.12,1.15),wood)
+  for y in [4.65,5.35,6.05]:
+   decor("Closet storage box",Vector3(x,y,-4.9),Vector3(.72,.52,.72),[Color(.26,.17,.11),Color(.32,.23,.15),Color(.20,.16,.12)][int(x)%3])
+ box("Closet wardrobe",Vector3(7.0,5.0,-2.25),Vector3(.9,2.0,.85),dark_wood)
+
+ # SECOND FLOOR — grandparents' bedroom (south-west).
+ decor("Grandparents bedroom rug",Vector3(-5.4,3.91,3.7),Vector3(3.8,.035,3.6),green)
+ box("Grandparents bed frame",Vector3(-5.45,4.25,4.0),Vector3(2.5,.35,2.5),dark_wood)
+ box("Grandparents mattress",Vector3(-5.45,4.5,4.0),Vector3(2.38,.25,2.38),red)
+ for x in [-6.1,-4.8]:
+  box("Grandparents pillow",Vector3(x,4.68,4.85),Vector3(.82,.16,.48),pale)
+ box("Grandparents bedside table",Vector3(-3.65,4.45,4.75),Vector3(.72,.82,.68),wood)
+
+ # SECOND FLOOR — Anton's bedroom (south-east).
+ decor("Anton bedroom rug",Vector3(5.3,3.91,3.7),Vector3(3.8,.035,3.5),blue)
+ box("Anton bed frame",Vector3(5.75,4.22,4.0),Vector3(2.35,.32,2.55),dark_wood)
+ box("Anton mattress",Vector3(5.75,4.48,4.0),Vector3(2.25,.22,2.42),blue)
+ for x in [5.15,6.35]:
+  box("Anton pillow",Vector3(x,4.64,4.88),Vector3(.78,.15,.48),pale)
+ box("Anton desk",Vector3(4.0,4.75,2.0),Vector3(1.65,.14,.78),wood)
+ for x in [3.35,4.65]:
+  decor("Anton desk leg",Vector3(x,4.25,2.0),Vector3(.10,.9,.10),dark_wood)
+ decor("Anton red toy",Vector3(6.9,4.95,2.0),Vector3(.42,.42,.42),Color(.48,.055,.04))
+
+ # Room labels are subtle diegetic plaques, not floating UI.
+ for label_spec in [
+  ["КЛАДОВКА",Vector3(-5.4,2.55,-5.68),false],
+  ["ВАННАЯ",Vector3(5.3,2.55,-5.68),false],
+  ["КУХНЯ",Vector3(-5.4,2.55,5.68),false],
+  ["ГОСТИНАЯ",Vector3(5.3,2.55,5.68),false],
+  ["МАСТЕРСКАЯ ДЕДА",Vector3(-5.4,6.25,-5.68),false],
+  ["ЧУЛАН",Vector3(5.3,6.25,-5.68),false],
+  ["СПАЛЬНЯ БАБКИ И ДЕДА",Vector3(-5.4,6.25,5.68),false],
+  ["КОМНАТА АНТОНА",Vector3(5.3,6.25,5.68),false]
+ ]:
+  var plaque := decor("Room name plaque",label_spec[1],Vector3(1.6,.28,.035),Color(.12,.085,.055))
+  var label := Label3D.new()
+  label.text=label_spec[0]
+  label.font_size=28
+  label.pixel_size=.006
+  label.modulate=Color(.88,.78,.56)
+  label.position=Vector3(0,0,.03)
+  plaque.add_child(label)
+
 func make_prop(n,p,s,k):
  var o=box(n,p,s,Color(.36,.24,.14))
  o.set_meta("kind",k)
