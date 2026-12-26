@@ -54,7 +54,13 @@ func _ready() -> void:
  check(game.npcs.size() == 2 and game.npcs[0].model_loaded and game.npcs[1].model_loaded, "Granny and Grandpa GLBs are loaded")
  var granny_animations: Array = game.npcs[0].animation_player.get_animation_list() if game.npcs[0].animation_player != null else []
  var grandpa_animations: Array = game.npcs[1].animation_player.get_animation_list() if game.npcs[1].animation_player != null else []
- check(game.npcs[0].animation_player != null and game.npcs[1].animation_player != null and game.npcs[0].animation_player.has_animation("Idle") and game.npcs[1].animation_player.has_animation("Catch"), "imported character animations are available in Godot (Granny: %s; Grandpa: %s)" % [granny_animations, grandpa_animations])
+ var required_animations := ["Idle", "Walk", "Run", "Catch"]
+ var granny_has_animations := true
+ var grandpa_has_animations := true
+ for animation_name in required_animations:
+  granny_has_animations = granny_has_animations and game.npcs[0].animation_player != null and game.npcs[0].animation_player.has_animation(animation_name)
+  grandpa_has_animations = grandpa_has_animations and game.npcs[1].animation_player != null and game.npcs[1].animation_player.has_animation(animation_name)
+ check(granny_has_animations and grandpa_has_animations, "all imported character animations are available in Godot (Granny: %s; Grandpa: %s)" % [granny_animations, grandpa_animations])
  game.start_game()
  await frames(30)
  var p = game.player
