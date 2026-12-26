@@ -2,6 +2,9 @@ extends CharacterBody3D
 var mobile_move={"forward":false,"back":false,"left":false,"right":false}
 var mobile_sprint=false
 var hidden=false
+var hide_return_position:=Vector3.ZERO
+var hide_return_rotation:=0.0
+var hide_return_pitch:=0.0
 var pitch=0.0
 var look_sensitivity_scale=1.0
 var bob_time=0.0
@@ -37,7 +40,26 @@ func look(rel: Vector2) -> void:
  rotate_y(-rel.x * 0.004 * look_sensitivity_scale)
  pitch=clamp(pitch-rel.y*0.004*look_sensitivity_scale,-1.3,1.3)
  $Head.rotation.x=pitch
-func hide_in_closet(): hidden=!hidden
+func enter_hide(spot: Node3D) -> void:
+ if hidden:
+  return
+ hide_return_position=global_position
+ hide_return_rotation=rotation.y
+ hide_return_pitch=pitch
+ hidden=true
+ global_position=spot.global_position + Vector3.UP*0.65
+ velocity=Vector3.ZERO
+ pitch=0.0
+ $Head.rotation.x=0.0
+
+func leave_hide() -> void:
+ if not hidden:
+  return
+ hidden=false
+ global_position=hide_return_position
+ rotation.y=hide_return_rotation
+ pitch=hide_return_pitch
+ $Head.rotation.x=hide_return_pitch
 func _physics_process(d):
  if hidden:
   velocity=Vector3.ZERO

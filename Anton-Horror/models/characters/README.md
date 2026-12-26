@@ -1,10 +1,10 @@
-# Character asset integration
+# Character models
 
-The two supplied, rigged character models are generated from their original source scripts during the Android build:
+The exact runtime models are generated from the repository's reproducible source scripts before Godot imports the project:
 
-- `granny/Granny.glb` — Granny, including embedded materials and `Idle-loop`, `Walk-loop`, `Run-loop`, and `Catch` animations.
-- `grandpa/Grandpa.glb` — Grandpa, including embedded materials and the same four animation clips.
+- granny/Granny.glb from tools/characters/make_granny.py
+- grandpa/Grandpa.glb from tools/characters/make_grandpa.py
 
-Source generators are kept in `tools/characters/`. The CI workflow generates both GLBs before Godot imports the project, validates the four animation names, and then packages the imported models into the APK. This keeps the generated binary assets reproducible without committing multi-megabyte generated files.
+Both outputs must contain a skinned rig and these exact clips: Idle-loop, Walk-loop, Run-loop and Catch.
 
-At runtime, `scripts/grandparent.gd` loads the appropriate GLB based on the NPC node name. Both characters use the embedded GLB materials and their own rigged animations. On capture, the `Catch` animation is played instead of freezing the NPC in its previous locomotion pose.
+The runtime loader is scripts/grandparent.gd. It selects the model by NPC node name and plays imported clips. CI validates each GLB header, expected hash, rig and animation names. Do not add a second copy under a different filename.

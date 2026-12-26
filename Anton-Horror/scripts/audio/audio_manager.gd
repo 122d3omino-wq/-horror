@@ -4,6 +4,8 @@ const MUSIC_PATH := "res://audio/horror_music.wav"
 const AMBIENCE_PATH := "res://audio/house_ambience.wav"
 const KNOCK_PATH := "res://audio/wood_knock.wav"
 const CREAK_PATH := "res://audio/door_creak.wav"
+const BREAK_GLASS_PATH := "res://audio/break_glass.wav"
+const BREAK_PROP_PATH := "res://audio/break_prop.wav"
 
 var music_player: AudioStreamPlayer
 var ambience_player: AudioStreamPlayer
@@ -35,7 +37,7 @@ func _ensure_bus(bus_name: String, volume_db: float) -> void:
  AudioServer.set_bus_volume_db(idx, volume_db)
 
 func _load_streams() -> void:
- for path in [MUSIC_PATH, AMBIENCE_PATH, KNOCK_PATH, CREAK_PATH]:
+ for path in [MUSIC_PATH, AMBIENCE_PATH, KNOCK_PATH, CREAK_PATH, BREAK_GLASS_PATH, BREAK_PROP_PATH]:
   if ResourceLoader.exists(path):
    var stream := load(path) as AudioStreamWAV
    if stream:
@@ -76,7 +78,13 @@ func set_music_volume(value: float) -> void:
   AudioServer.set_bus_volume_db(idx, linear_to_db(maxf(music_volume, 0.001)))
 
 func play_sfx(kind: String) -> void:
- var path := KNOCK_PATH if kind == "knock" else CREAK_PATH
+ var path := CREAK_PATH
+ if kind == "knock":
+  path = KNOCK_PATH
+ elif kind == "break_glass":
+  path = BREAK_GLASS_PATH
+ elif kind == "break_prop":
+  path = BREAK_PROP_PATH
  if streams.has(path) and is_instance_valid(sfx_player):
   sfx_player.stream = streams[path]
   sfx_player.play()

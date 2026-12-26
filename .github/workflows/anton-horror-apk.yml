@@ -6,7 +6,9 @@ on:
     paths:
       - 'Anton-Horror/**'
       - '.github/workflows/anton-horror-apk.yml'
-      - 'tools/generate_ambience.py'
+      - 'tools/audio/**'
+      - 'tools/environment/**'
+      - 'tools/validate_assets.py'
       - 'tools/characters/**'
 concurrency:
   group: anton-android-${{ github.ref }}
@@ -14,10 +16,13 @@ concurrency:
 jobs:
   build:
     runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Set up Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
@@ -64,7 +69,9 @@ jobs:
         run: |
           mkdir -p Anton-Horror/models/characters/granny Anton-Horror/models/characters/grandpa
           GRANNY_OUTPUT="$GITHUB_WORKSPACE/Anton-Horror/models/characters/granny/Granny.glb" blender --background --python tools/characters/make_granny.py
+          test -s Anton-Horror/models/characters/granny/Granny.glb
           python3 tools/characters/make_grandpa.py Anton-Horror/models/characters/grandpa/Grandpa.glb
+          test -s Anton-Horror/models/characters/grandpa/Grandpa.glb
           python3 - <<'PY'
           import json, pathlib, struct
           expected = {"Idle-loop", "Walk-loop", "Run-loop", "Catch"}
@@ -81,10 +88,15 @@ jobs:
               actual = {animation.get("name") for animation in document.get("animations", [])}
               missing = expected - actual
               assert not missing, f"{path}: missing animations {sorted(missing)}; found {sorted(actual)}"
+              assert document.get("skins"), f"{path}: missing skin"
               print(f"Validated {path}: {sorted(actual)}")
           PY
+      - name: Generate two-storey house GLB
+        run: python3 tools/environment/make_house.py Anton-Horror/models/environment/House.glb
       - name: Generate original horror ambience
-        run: python3 tools/generate_ambience.py
+        run: python3 tools/audio/generate_ambience.py
+      - name: Validate generated game assets
+        run: python3 tools/validate_assets.py
       - name: Import project
         working-directory: Anton-Horror
         run: |
@@ -107,16 +119,19 @@ jobs:
           timeout --signal=TERM --kill-after=30s 10m ../godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --fixed-fps 60 --path . res://tests/tests.tscn 2>&1 | tee tests.log
           ! grep -E "SCRIPT ERROR|Parse Error|Failed to load script" tests.log
           grep -q '^FAILURES: 0$' tests.log
-          test "$(grep -c '^PASS  ' tests.log)" -eq 42
+          test "$(grep -c '^PASS  ' tests.log)" -eq "$(sed -n 's/^CHECKS: //p' tests.log | tail -1)"
       - name: Export debug APK
         working-directory: Anton-Horror
         run: |
           mkdir -p build
           ../godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --path . --export-debug Android build/Anton.apk --verbose
           test -s build/Anton.apk
+          sha256sum build/Anton.apk | tee build/Anton.apk.sha256
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: ANTON-Android-APK
-          path: Anton-Horror/build/Anton.apk
+          path: |
+            Anton-Horror/build/Anton.apk
+            Anton-Horror/build/Anton.apk.sha256
           if-no-files-found: error

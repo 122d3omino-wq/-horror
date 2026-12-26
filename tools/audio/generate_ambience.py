@@ -5,7 +5,7 @@ from pathlib import Path
 
 RATE = 22050
 DURATION = 40.0
-ROOT = Path(__file__).resolve().parents[1] / "Anton-Horror" / "audio"
+ROOT = Path(__file__).resolve().parents[2] / "Anton-Horror" / "audio"
 ROOT.mkdir(parents=True, exist_ok=True)
 rng = random.Random(231223)
 N = int(RATE * DURATION)
@@ -115,3 +115,19 @@ def sfx(name, seconds, fn):
     write_wav(name,a,b)
 sfx("wood_knock.wav",.55,lambda t: (math.exp(-t*11)*(.55*math.sin(2*math.pi*68*t)+.18*math.sin(2*math.pi*113*t))))
 sfx("door_creak.wav",1.8,lambda t: (math.sin(math.pi*t/1.8)**1.6)*(.25*math.sin(2*math.pi*(92+22*math.sin(t*2))*t)+.08*math.sin(2*math.pi*181*t)))
+
+# Glass/ceramic break cue: a short high clatter followed by lower debris.
+def break_glass(t):
+    burst=math.exp(-t*14)
+    high=0.36*math.sin(2*math.pi*(1700+700*math.exp(-t*9))*t)
+    clatter=0.22*math.sin(2*math.pi*(2300+310*t)*t)*math.sin(2*math.pi*37*t)
+    debris=0.16*math.sin(2*math.pi*(215-35*t)*t)*math.exp(-t*7)
+    return burst*(high+clatter)+debris
+sfx("break_glass.wav",0.72,break_glass)
+
+# A duller wooden/metal prop break for furniture and objects.
+def break_prop(t):
+    impact=math.exp(-t*9)*math.sin(2*math.pi*(98-25*t)*t)
+    splinters=0.11*math.sin(2*math.pi*(680+220*t)*t)*math.exp(-t*18)
+    return impact*0.8+splinters
+sfx("break_prop.wav",0.55,break_prop)
