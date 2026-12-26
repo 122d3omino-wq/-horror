@@ -20,12 +20,11 @@ var master_volume=0.8
 var music_volume=0.72
 var camera_sensitivity=1.0
 var anger_decay_delay=0.0
-var noise_memory_point:=Vector3.ZERO
-var noise_memory_time=0.0
 var hide_overlay:ColorRect
-const ANGER_DECAY:=3.5
-const ANGER_DECAY_DELAY:=4.0
-const NOISE_MEMORY_SECONDS:=12.0
+const ANGER_DECAY:=0.65
+const ANGER_DECAY_DELAY:=12.0
+const NOISE_MEMORY_SECONDS:=18.0
+const LAST_SEEN_MEMORY_SECONDS:=12.0
 
 func _ready():
  randomize()
@@ -346,10 +345,8 @@ func interact_action() -> void:
  var hit := get_world_3d().direct_space_state.intersect_ray(query)
  if hit.is_empty():
   return
- if house != null and house.call("break_from_collider",hit.collider):
-  say("Грохот! Бабушка и дед услышали тебя.",3.0)
-  if has_node("/root/AudioManager"):
-   AudioManager.play_sfx("knock")
+ if house != null:
+  house.call("break_from_collider",hit.collider)
 
 func toggle_hide() -> void:
  if not started or caught:
@@ -377,10 +374,32 @@ func _show_hide_overlay() -> void:
   hide_overlay.queue_free()
  hide_overlay=ColorRect.new()
  hide_overlay.name="HideOverlay"
- hide_overlay.color=Color(0.02,0.02,0.025,0.52)
+ hide_overlay.color=Color(0.015,0.015,0.02,0.14)
  hide_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  hide_overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE
  hud.add_child(hide_overlay)
+ var top_slit=ColorRect.new()
+ top_slit.color=Color(0.005,0.005,0.008,0.72)
+ top_slit.anchor_right=1.0
+ top_slit.anchor_bottom=0.20
+ hide_overlay.add_child(top_slit)
+ var bottom_slit=ColorRect.new()
+ bottom_slit.color=Color(0.005,0.005,0.008,0.72)
+ bottom_slit.anchor_top=0.80
+ bottom_slit.anchor_right=1.0
+ bottom_slit.anchor_bottom=1.0
+ hide_overlay.add_child(bottom_slit)
+ var left_slit=ColorRect.new()
+ left_slit.color=Color(0.005,0.005,0.008,0.48)
+ left_slit.anchor_right=0.06
+ left_slit.anchor_bottom=1.0
+ hide_overlay.add_child(left_slit)
+ var right_slit=ColorRect.new()
+ right_slit.color=Color(0.005,0.005,0.008,0.48)
+ right_slit.anchor_left=0.94
+ right_slit.anchor_right=1.0
+ right_slit.anchor_bottom=1.0
+ hide_overlay.add_child(right_slit)
  var label=Label.new()
  label.text="В УКРЫТИИ"
  label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
@@ -395,17 +414,26 @@ func _on_house_noise(_where: Vector3, item_name: String) -> void:
  chaos += 1
  anger = minf(100.0,anger + 35.0)
  anger_decay_delay = ANGER_DECAY_DELAY
- noise_memory_point = _where
- noise_memory_time = NOISE_MEMORY_SECONDS
  for n in npcs:
   n.anger = anger
   n.set_investigation(_where, NOISE_MEMORY_SECONDS)
+ var nearest_npc: CharacterBody3D
+ var nearest_distance:=INF
+ for n in npcs:
+  var distance:float=n.global_position.distance_to(_where)
+  if distance<nearest_distance:
+   nearest_npc=n
+   nearest_distance=distance
  if has_node("/root/AudioManager"):
   if item_name.contains("vase") or item_name.contains("glass") or item_name.contains("pot"):
    AudioManager.play_sfx("break_glass")
   else:
    AudioManager.play_sfx("break_prop")
- say("Шум привлёк бабушку и деда!",3.0)
+ if nearest_npc != null and nearest_npc.bark_cooldown <= 0.0:
+  npc_bark(nearest_npc, "noise")
+  nearest_npc.bark_cooldown=8.0
+ else:
+  say("Шум привлёк бабушку и деда!",3.0)
 
 func _unhandled_input(event):
  if not started or caught:
@@ -423,19 +451,25 @@ func _process(d):
   anger_decay_delay=maxf(0.0,anger_decay_delay-d)
  elif anger>0.0:
   anger=maxf(0.0,anger-ANGER_DECAY*d)
- if noise_memory_time>0.0:
-  noise_memory_time=maxf(0.0,noise_memory_time-d)
  hud.get_node("Message").text=msg if msg_time>0 else ""
  hud.get_node("Status").text="Раздражение: %d%%  |  Беспорядок: %d" %[int(anger),chaos]
+ var chase_active:=false
  for n in npcs:
   n.anger=anger
   n.investigation_timer=maxf(0.0,n.investigation_timer-d)
-  if anger>=25.0 and not player.hidden and _can_see_player(n):
+  var was_chasing:bool=n.target != null and is_instance_valid(n.target)
+  var sees_player:bool=anger>=25.0 and not player.hidden and _can_see_player(n)
+  if sees_player:
+   if not was_chasing and n.bark_cooldown<=0.0:
+    npc_bark(n,"spot")
+    n.bark_cooldown=8.0
+   n.set_investigation(player.global_position,LAST_SEEN_MEMORY_SECONDS)
    n.target=player
   else:
+   if was_chasing:
+    n.set_investigation(player.global_position,LAST_SEEN_MEMORY_SECONDS)
    n.target=null
-  if noise_memory_time>0.0:
-   n.investigation_point=noise_memory_point
+  chase_active=chase_active or n.target != null
   if n.anger >= 25.0 and n.global_position.distance_to(player.global_position)<1.15 and not player.hidden and not caught and _can_see_player(n):
    caught=true
    Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
@@ -444,6 +478,16 @@ func _process(d):
     AudioManager.play_sfx("creak")
    _show_caught_overlay()
    break
+ if has_node("/root/AudioManager"):
+  AudioManager.set_chase_active(chase_active and not caught)
+
+func npc_bark(npc: CharacterBody3D, cue: String) -> void:
+ var lines: Array
+ if npc.is_granny:
+  lines=["Бабушка: Антон, я слышала шум!","Бабушка: Ну-ка выходи!","Бабушка: Я тебя найду!"] if cue=="noise" else ["Бабушка: Антон! Я тебя вижу!","Бабушка: Стой, проказник!","Бабушка: Не убегай от меня!"]
+ else:
+  lines=["Дедушка: Что там грохнуло?","Дедушка: Кто-то ходит по дому...","Дедушка: Сейчас проверю!"] if cue=="noise" else ["Дедушка: Стой на месте!","Дедушка: Попался, Антон!","Дедушка: От меня не уйдёшь!"]
+ say(lines.pick_random(),3.0)
 
 func _can_see_player(npc: CharacterBody3D) -> bool:
  var origin := npc.global_position + Vector3.UP * 1.25

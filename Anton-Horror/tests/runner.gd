@@ -93,7 +93,11 @@ func _ready() -> void:
  await frames(3)
  game.toggle_hide()
  check(p.hidden and p.global_position.distance_to(hide_spot.global_position) < 1.0, "player snaps safely into a hiding spot")
+ check(absf(p.rotation.y-hide_spot.global_rotation.y) < 0.02 and is_equal_approx(p.get_node("Head/Camera3D").fov,62.0), "hiding faces the opening with a narrow peek view")
  check(game.hud.find_child("HideOverlay", true, false) != null, "hiding shows a clear stealth overlay")
+ var hide_yaw:float=p.rotation.y
+ game.touch.player.look(Vector2(50.0,0.0))
+ check(absf(wrapf(p.rotation.y-hide_yaw,-PI,PI))>0.0 and absf(wrapf(p.rotation.y-hide_spot.global_rotation.y,-PI,PI))<=0.48, "camera can peek through the opening without turning away")
  game.toggle_hide()
  check(not p.hidden and game.hud.find_child("HideOverlay", true, false) == null, "leaving hiding restores normal camera controls")
 
@@ -198,6 +202,11 @@ func _ready() -> void:
  check(AudioManager.music_player != null and AudioManager.music_player.playing, "music stream is playing")
  check(AudioManager.ambience_player != null and AudioManager.ambience_player.playing, "ambience stream is playing")
  check(AudioManager.streams.has("res://audio/break_glass.wav") and AudioManager.streams.has("res://audio/break_prop.wav"), "break prop and glass cues are loaded")
+ check(AudioManager.streams.has("res://audio/chase_music.wav"), "original chase music is loaded")
+ AudioManager.set_chase_active(true)
+ check(AudioManager.chase_active and AudioManager.chase_music_player.playing, "chase music can switch on")
+ AudioManager.set_chase_active(false)
+ check(not AudioManager.chase_active, "chase music returns to the calm theme")
 
  # Imported house interaction and noise response
  p.global_position = Vector3(-4.2, 1.7, 3.8)
@@ -206,9 +215,14 @@ func _ready() -> void:
  p.get_node("Head").rotation.x = -0.68
  await frames(3)
  var chaos_before: int = game.chaos
+ for npc in game.npcs:
+  npc.bark_cooldown=0.0
  game.interact_action()
  check(game.chaos == chaos_before + 1, "action button breaks an imported house prop")
  check(game.anger >= 25.0 and game.npcs[0].investigation_timer > 0.0, "breaking a prop alerts both grandparents")
+ check(game.anger_decay_delay >= 11.9, "alarm remains active after the player makes noise")
+ game.npc_bark(game.npcs[0],"noise")
+ check(game.msg.begins_with("Бабушка:"), "grandparent has original Russian subtitle barks")
  var anger_before_decay: float = game.anger
  game.anger_decay_delay = 0.0
  await frames(60)

@@ -79,6 +79,38 @@ for i in range(N):
     music_r.append(math.tanh(right*1.65)*fade*0.78)
 write_wav("horror_music.wav",music_l,music_r)
 
+# Original chase cue: 100 BPM pulsing bass, a hard heartbeat and a dissonant
+# eight-step motif. Forty beats make the 24-second loop land on the downbeat.
+CHASE_DURATION = 24.0
+chase_l=[]; chase_r=[]
+motif=(110.0,130.81,146.83,110.0,164.81,146.83,130.81,98.0)
+bass_roots=(55.0,58.27,49.0,65.41,55.0)
+for i in range(int(RATE*CHASE_DURATION)):
+    t=i/RATE
+    beat_position=t*(100.0/60.0)
+    beat=int(beat_position)
+    phase=beat_position-beat
+    root=bass_roots[(beat//8)%len(bass_roots)]
+    bass=(0.105+0.025*math.sin(2*math.pi*t*.17))*math.sin(2*math.pi*root*t)
+    sub=0.065*math.sin(2*math.pi*(root*.5)*t+0.15*math.sin(t*2.1))
+    kick=0.0
+    if beat%4==0:
+        kick=0.30*math.exp(-phase*19.0)*math.sin(2*math.pi*(76.0-35.0*phase)*phase*0.6)
+    snare=0.0
+    if beat%4==2:
+        snap=math.sin(2*math.pi*(860.0+80.0*math.sin(t*9.0))*phase)
+        rattle=math.sin(2*math.pi*1310.0*t)*math.sin(2*math.pi*47.0*t)
+        snare=(snap*.10+rattle*.065)*math.exp(-phase*12.0)
+    note=motif[beat%len(motif)]
+    note_env=math.exp(-phase*5.5)
+    alarm=(math.sin(2*math.pi*note*t)+.43*math.sin(2*math.pi*note*1.5*t+.3))
+    alarm*=.055*note_env
+    pulse=.035*math.sin(2*math.pi*root*2*t)*(0.5+0.5*math.sin(2*math.pi*beat_position))**5
+    left=math.tanh((bass+sub+kick+snare+alarm+pulse)*1.7)*.78
+    right=math.tanh((bass*.94+sub+kick*.92+snare*.78+alarm*.88-pulse)*1.7)*.78
+    chase_l.append(left); chase_r.append(right)
+write_wav("chase_music.wav",chase_l,chase_r)
+
 # House ambience: soft filtered air, low structural resonance, irregular creaks
 # and occasional distant knocks. Kept below the score so it does not mask it.
 air_l=[]; air_r=[]

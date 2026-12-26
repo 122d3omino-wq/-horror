@@ -5,6 +5,8 @@ var hidden=false
 var hide_return_position:=Vector3.ZERO
 var hide_return_rotation:=0.0
 var hide_return_pitch:=0.0
+var hide_return_fov:=78.0
+var hide_yaw_center:=0.0
 var pitch=0.0
 var look_sensitivity_scale=1.0
 var bob_time=0.0
@@ -27,18 +29,19 @@ func _ready():
  cam.position.y=0.02
  h.add_child(cam)
 func _unhandled_input(e):
- if e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED and not hidden:
-  rotate_y(-e.relative.x*0.0025*look_sensitivity_scale)
-  pitch=clamp(pitch-e.relative.y*0.0025*look_sensitivity_scale,-1.3,1.3)
-  $Head.rotation.x=pitch
+ if e is InputEventMouseMotion and Input.mouse_mode==Input.MOUSE_MODE_CAPTURED:
+  look(e.relative,0.0025)
  if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:
   Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
 func set_mobile_move(k,v): mobile_move[k]=v
-func look(rel: Vector2) -> void:
+func look(rel: Vector2, look_rate:float=0.004) -> void:
+ rotate_y(-rel.x * look_rate * look_sensitivity_scale)
  if hidden:
-  return
- rotate_y(-rel.x * 0.004 * look_sensitivity_scale)
- pitch=clamp(pitch-rel.y*0.004*look_sensitivity_scale,-1.3,1.3)
+  var yaw_offset=wrapf(rotation.y-hide_yaw_center,-PI,PI)
+  rotation.y=hide_yaw_center+clampf(yaw_offset,-0.48,0.48)
+  pitch=clampf(pitch-rel.y*0.004*look_sensitivity_scale,-0.38,0.38)
+ else:
+  pitch=clampf(pitch-rel.y*0.004*look_sensitivity_scale,-1.3,1.3)
  $Head.rotation.x=pitch
 func enter_hide(spot: Node3D) -> void:
  if hidden:
@@ -46,11 +49,17 @@ func enter_hide(spot: Node3D) -> void:
  hide_return_position=global_position
  hide_return_rotation=rotation.y
  hide_return_pitch=pitch
+ hide_return_fov=$Head/Camera3D.fov
+ hide_yaw_center=spot.global_rotation.y
  hidden=true
- global_position=spot.global_position + Vector3.UP*0.65
+ var under_bed=spot.name.contains("under_bed")
+ global_position=spot.global_position + Vector3.UP*(0.18 if under_bed else 0.85)
+ rotation.y=hide_yaw_center
  velocity=Vector3.ZERO
  pitch=0.0
+ $Head.position.y=0.22 if under_bed else 0.55
  $Head.rotation.x=0.0
+ $Head/Camera3D.fov=62.0
 
 func leave_hide() -> void:
  if not hidden:
@@ -59,7 +68,9 @@ func leave_hide() -> void:
  global_position=hide_return_position
  rotation.y=hide_return_rotation
  pitch=hide_return_pitch
+ $Head.position.y=0.55
  $Head.rotation.x=hide_return_pitch
+ $Head/Camera3D.fov=hide_return_fov
 func _physics_process(d):
  if hidden:
   velocity=Vector3.ZERO

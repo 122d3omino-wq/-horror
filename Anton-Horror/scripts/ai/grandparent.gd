@@ -21,7 +21,10 @@ var repath := 0.0
 var stuck_timer := 0.0
 var stuck_from := Vector3.ZERO
 var investigation_point := Vector3.ZERO
+var investigation_destination := Vector3.ZERO
 var investigation_timer := 0.0
+var investigation_search_wait := 0.0
+var bark_cooldown := 0.0
 
 # Kept only as a temporary compatibility fallback while the supplied binary assets
 # are transferred into the repository. When the exact model files exist, this path
@@ -292,12 +295,24 @@ func _wander() -> void:
 
 func set_investigation(point: Vector3, duration: float) -> void:
  investigation_point = point
+ investigation_destination = point
  investigation_timer = duration
+ investigation_search_wait = randf_range(0.8, 1.6)
+
+func _choose_search_destination() -> void:
+ for attempt in range(8):
+  var candidate := _feet(investigation_point) + Vector3(randf_range(-1.7,1.7),0,randf_range(-1.7,1.7))
+  var found := _path_to(candidate)
+  if found.size() > 1 and _flat(found[-1]-candidate) < 0.7:
+   investigation_destination = found[-1] + Vector3.UP * HALF_HEIGHT
+   return
+ investigation_destination = investigation_point
 
 func _physics_process(delta: float) -> void:
+ bark_cooldown = maxf(0.0, bark_cooldown-delta)
  var chasing: bool = target != null and is_instance_valid(target) and anger >= 25.0 and not target.get("hidden")
  var investigating: bool = not chasing and investigation_timer > 0.0
- var goal: Vector3 = _feet(target.global_position) if chasing else (_feet(investigation_point) if investigating else wander)
+ var goal: Vector3 = _feet(target.global_position) if chasing else (_feet(investigation_destination) if investigating else wander)
  repath -= delta
  if repath <= 0.0:
   path = _path_to(goal)
@@ -319,7 +334,12 @@ func _physics_process(delta: float) -> void:
  else:
   velocity.x = move_toward(velocity.x,0.0,5.0*delta)
   velocity.z = move_toward(velocity.z,0.0,5.0*delta)
- if not chasing and not moving:
+ if investigating and not moving:
+  investigation_search_wait -= delta
+  if investigation_search_wait <= 0.0:
+   _choose_search_destination()
+   investigation_search_wait = randf_range(0.8, 1.6)
+ if not chasing and not investigating and not moving:
   wait -= delta
   if wait <= 0.0:
    _wander()

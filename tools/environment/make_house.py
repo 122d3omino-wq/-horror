@@ -3,7 +3,7 @@
 Metres, +Y up, front door faces +Z. Godot name suffixes: -col = mesh + collision,
 -colonly = invisible collision. Break_* = breakable prop, Hide_* = hiding spot, Light_* = lamp.
 """
-import io, json, struct, sys
+import io, json, math, struct, sys
 import numpy as np
 from PIL import Image
 
@@ -78,8 +78,9 @@ class Node:
             self.quad(top or mat, [(x, y0 + h, z), hi[i + 1], hi[i], (x, y0 + h, z)])
             self.quad(mat, [(x, y0, z), lo[i], lo[i + 1], (x, y0, z)])
 
-def marker(name, x, y, z):
-    Node(name, (x, y, z))
+def marker(name, x, y, z, yaw=0.0):
+    node = Node(name, (x, y, z))
+    node.d["rotation"] = [0, math.sin(yaw / 2), 0, math.cos(yaw / 2)]
 
 H, F2 = 2.8, 3.0
 DOOR_W, DOOR_H = 1.3, 2.25
@@ -201,7 +202,7 @@ def bed(x, y, z, w, blanket, name):
     for k in range(2 if w > 1.2 else 1):
         cz = z + (0 if w <= 1.2 else (-.38 if k == 0 else .38))
         n.box("white", x - 1.0, y + .70, cz - .28, x - .65, y + .84, cz + .28)
-    marker("Hide_under_bed_" + name, x, y + .05, z)
+    marker("Hide_under_bed_" + name, x, y + .05, z, -math.pi / 2)
 
 def wardrobe(x, y, z, face, name):
     """Hollow, doors left half open. face = direction the front looks: '+x','-x','+z','-z'."""
@@ -215,7 +216,8 @@ def wardrobe(x, y, z, face, name):
     for u in (-.7, .65): b("darkwood", u, 0, -.35, u+.05, 2.2, .35)
     b("darkwood", -.65, 2.14, -.35, .65, 2.2, .35); b("darkwood", -.65, 0, -.35, .65, .08, .35)
     for u in (-.65, .35): b("wood", u, .08, .35, u+.30, 2.14, .39)      # gap in the middle = way in
-    marker("Hide_wardrobe_" + name, x, y + .1, z)
+    front_yaw = {"+x": -math.pi / 2, "-x": math.pi / 2, "+z": math.pi, "-z": 0.0}[face]
+    marker("Hide_wardrobe_" + name, x, y + .1, z, front_yaw)
 
 def shelf(x, y, z, w, depth=.3, along="x", levels=(1.35, 1.75)):
     n = furn("Shelf")
@@ -307,14 +309,14 @@ b.box("white", 5.3, 0, -4.9, 6.9, .12, -2.9)
 for bx in ((5.3, 5.38), (6.82, 6.9)): b.box("white", bx[0], .12, -4.9, bx[1], .62, -2.9)
 for bz in ((-4.9, -4.82), (-2.98, -2.9)): b.box("white", 5.38, .12, bz[0], 6.82, .62, bz[1])
 deco.box("metal", 5.2, 2.05, -4.9, 5.24, 2.09, -2.8); deco.box("blue", 5.19, .5, -3.9, 5.23, 2.05, -2.85)
-marker("Hide_bathtub", 6.1, .15, -4.2)
+marker("Hide_bathtub", 6.1, .15, -4.2, math.pi)
 sink = furn("Sink"); sink.box("white", 3.2, .75, -4.9, 3.9, .9, -4.45); sink.cyl("metal", 3.55, 0, -4.7, .07, .75)
 m = breakable("mirror", 3.55, 1.25, -4.87); m.box("gold", 3.22, 1.25, -4.9, 3.88, 2.05, -4.87); m.box("ceramic", 3.28, 1.31, -4.87, 3.82, 1.99, -4.86)
 
 # ---- hall ----
 n = furn("Dresser"); n.box("wood", -1.9, 0, -1.2, -1.45, .9, .2)
 vase(-1.65, .9, -.9, 2); frame(-1.82, .9, -.25, 3, "z"); rug(-.7, 0, .5, 1.6, 6, "red")
-marker("Hide_under_stairs", 1.35, .05, -.6)
+marker("Hide_under_stairs", 1.35, .05, -.6, math.pi)
 
 # ---- Anton's room (upper, front right) ----
 bed(5.7, F2, 1.0, 1.0, "blue", "anton")
@@ -346,7 +348,7 @@ wardrobe(-6.45, F2, -2.3, "+x", "workshop")
 boxes = furn("StorageBoxes")
 for x0, z0, y0, s in ((6.0, -4.9, 0, .9), (6.1, -4.8, .9, .6), (5.0, -4.9, 0, .7), (6.2, -1.3, 0, .7), (3.0, -1.0, 0, .9), (4.1, -.85, 0, .6)):
     boxes.box("wood", x0, F2+y0, z0, x0+s, F2+y0+s, z0+s)
-marker("Hide_behind_boxes", 3.4, F2+.05, -.35)
+marker("Hide_behind_boxes", 3.4, F2+.05, -.35, math.pi / 2)
 wardrobe(6.45, F2, -2.8, "-x", "storage")
 
 # lamps (house.gd turns these markers into OmniLight3D)
@@ -394,6 +396,8 @@ def write(path):
             stem, sep, suf = base_name.partition("-col")
             name = f"{stem}_{used[base_name]}{sep}{suf}"
         node = dict(name=name, translation=n["origin"].tolist())
+        if "rotation" in n:
+            node["rotation"] = n["rotation"]
         prims = []
         for mat, quads in n["parts"].items():
             P, N, U, I = [], [], [], []
