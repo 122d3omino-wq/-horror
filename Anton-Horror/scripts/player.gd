@@ -6,6 +6,7 @@ var pitch=0.0
 var look_sensitivity_scale=1.0
 var bob_time=0.0
 func _ready():
+ floor_snap_length=0.3
  var c=CollisionShape3D.new()
  var s=CapsuleShape3D.new()
  s.radius=0.32
@@ -29,11 +30,6 @@ func _unhandled_input(e):
   $Head.rotation.x=pitch
  if e is InputEventKey and e.pressed and e.keycode==KEY_ESCAPE:
   Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
-func _input(e):
- if e is InputEventScreenDrag and e.position.x>get_viewport().size.x*0.38 and e.position.x<get_viewport().size.x*0.78 and not hidden:
-  rotate_y(-e.relative.x*0.004*look_sensitivity_scale)
-  pitch=clamp(pitch-e.relative.y*0.004*look_sensitivity_scale,-1.3,1.3)
-  $Head.rotation.x=pitch
 func set_mobile_move(k,v): mobile_move[k]=v
 func look(rel: Vector2) -> void:
  if hidden:

@@ -1,4 +1,5 @@
 name: Build ANTON Android APK
+# Audited workflow with bounded gameplay test execution
 on:
   workflow_dispatch:
   push:
@@ -6,6 +7,7 @@ on:
       - 'Anton-Horror/**'
       - '.github/workflows/anton-horror-apk.yml'
       - 'tools/generate_ambience.py'
+      - 'tools/characters/**'
 concurrency:
   group: anton-android-${{ github.ref }}
   cancel-in-progress: true
@@ -53,11 +55,42 @@ jobs:
           cp templates/templates/* ~/.local/share/godot/export_templates/4.3.stable/
           test -s ~/.local/share/godot/export_templates/4.3.stable/android_debug.apk
           test -s ~/.local/share/godot/export_templates/4.3.stable/android_release.apk
+      - name: Install Blender and character generator dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y blender python3-numpy python3-pil
+          blender --version
+      - name: Generate and validate Granny and Grandpa GLBs
+        run: |
+          mkdir -p Anton-Horror/models/characters/granny Anton-Horror/models/characters/grandpa
+          GRANNY_OUTPUT="$GITHUB_WORKSPACE/Anton-Horror/models/characters/granny/Granny.glb" blender --background --python tools/characters/make_granny.py
+          python3 tools/characters/make_grandpa.py Anton-Horror/models/characters/grandpa/Grandpa.glb
+          python3 - <<'PY'
+          import json, pathlib, struct
+          expected = {"Idle-loop", "Walk-loop", "Run-loop", "Catch"}
+          for path in [
+              pathlib.Path("Anton-Horror/models/characters/granny/Granny.glb"),
+              pathlib.Path("Anton-Horror/models/characters/grandpa/Grandpa.glb"),
+          ]:
+              data = path.read_bytes()
+              magic, version, total = struct.unpack_from("<4sII", data, 0)
+              assert magic == b"glTF" and version == 2 and total == len(data), path
+              json_size, chunk_type = struct.unpack_from("<I4s", data, 12)
+              assert chunk_type == b"JSON", path
+              document = json.loads(data[20:20 + json_size])
+              actual = {animation.get("name") for animation in document.get("animations", [])}
+              missing = expected - actual
+              assert not missing, f"{path}: missing animations {sorted(missing)}; found {sorted(actual)}"
+              print(f"Validated {path}: {sorted(actual)}")
+          PY
       - name: Generate original horror ambience
         run: python3 tools/generate_ambience.py
       - name: Import project
         working-directory: Anton-Horror
-        run: ../godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit --verbose
+        run: |
+          set -o pipefail
+          ../godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --editor --path . --quit 2>&1 | tee import.log
+          ! grep -E "SCRIPT ERROR|Parse Error|Failed to load script" import.log
       - name: Smoke test main scene and scripts
         working-directory: Anton-Horror
         run: |
@@ -67,6 +100,14 @@ jobs:
             echo "Godot reported script errors"
             exit 1
           fi
+      - name: Gameplay tests
+        working-directory: Anton-Horror
+        run: |
+          set -o pipefail
+          timeout --signal=TERM --kill-after=30s 10m ../godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --fixed-fps 60 --path . res://tests/tests.tscn 2>&1 | tee tests.log
+          ! grep -E "SCRIPT ERROR|Parse Error|Failed to load script" tests.log
+          grep -q '^FAILURES: 0$' tests.log
+          test "$(grep -c '^PASS  ' tests.log)" -eq 42
       - name: Export debug APK
         working-directory: Anton-Horror
         run: |
