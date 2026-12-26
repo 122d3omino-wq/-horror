@@ -1,10 +1,9 @@
-# Runtime scripts
+# Runtime script layout
 
-Keep runtime scripts grouped by system as follows:
-- game.gd: scene orchestration, game state, menu, HUD, house wiring.
-- player.gd and touch_controls.gd: first-person controller and mobile input.
-- grandparent.gd: Granny/Grandpa AI and animation state.
-- audio_manager.gd: music, ambience and effects.
+- core/game.gd: scene orchestration, game state, menu, HUD and house wiring.
+- player/player.gd and player/touch_controls.gd: first-person controller and mobile input.
+- ai/grandparent.gd: Granny/Grandpa navigation, detection and animation state.
+- audio/audio_manager.gd: music, ambience and SFX playback.
 - environment/house.gd: imported house lights, breakable props and hiding markers.
 
-These resource paths are referenced by project.godot, scenes/main.tscn and game.gd. If moving one, update every reference and run the Godot import workflow.
+Resource references are wired in project.godot, scenes/main.tscn and core/game.gd. If moving one, update every reference and run the Godot import workflow.

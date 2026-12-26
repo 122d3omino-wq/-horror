@@ -15,11 +15,11 @@ Last audited: 2026-12-26. This file is the single source of truth for coding age
 ## Runtime entry points
 - Project: Anton-Horror/project.godot
 - Main scene: Anton-Horror/scenes/main.tscn
-- Game flow, imported house loading, interaction and HUD: Anton-Horror/scripts/game.gd
-- Player controller: Anton-Horror/scripts/player.gd
-- Multi-touch controls: Anton-Horror/scripts/touch_controls.gd
-- NPC AI and animation: Anton-Horror/scripts/grandparent.gd
-- Audio autoload: Anton-Horror/scripts/audio_manager.gd
+- Game flow, imported house loading, interaction and HUD: Anton-Horror/scripts/core/game.gd
+- Player controller: Anton-Horror/scripts/player/player.gd
+- Multi-touch controls: Anton-Horror/scripts/player/touch_controls.gd
+- NPC AI and animation: Anton-Horror/scripts/ai/grandparent.gd
+- Audio autoload: Anton-Horror/scripts/audio/audio_manager.gd
 - Imported house behaviour: Anton-Horror/scripts/environment/house.gd
 
 ## Canonical assets and generators
