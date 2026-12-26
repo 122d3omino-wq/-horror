@@ -195,6 +195,9 @@ func _ready() -> void:
   if not game.started:
    game.start_game()
   await frames(3)
+  game.anger = 35.0
+  for npc in game.npcs:
+   npc.anger = 35.0
   game.player.global_position = Vector3(4.2, 3.9, 2.6)
   game.npcs[0].global_position = Vector3(5.0, 3.9, 2.6)
   await frames(5)
