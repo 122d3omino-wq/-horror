@@ -6,7 +6,9 @@ on:
     paths:
       - 'Anton-Horror/**'
       - '.github/workflows/anton-horror-apk.yml'
-      - 'tools/generate_ambience.py'
+      - 'tools/audio/**'
+      - 'tools/environment/**'
+      - 'tools/validate_assets.py'
       - 'tools/characters/**'
 concurrency:
   group: anton-android-${{ github.ref }}
@@ -83,8 +85,12 @@ jobs:
               assert not missing, f"{path}: missing animations {sorted(missing)}; found {sorted(actual)}"
               print(f"Validated {path}: {sorted(actual)}")
           PY
+      - name: Generate two-storey house GLB
+        run: python3 tools/environment/make_house.py Anton-Horror/models/environment/House.glb
       - name: Generate original horror ambience
-        run: python3 tools/generate_ambience.py
+        run: python3 tools/audio/generate_ambience.py
+      - name: Validate generated game assets
+        run: python3 tools/validate_assets.py
       - name: Import project
         working-directory: Anton-Horror
         run: |
@@ -107,7 +113,7 @@ jobs:
           timeout --signal=TERM --kill-after=30s 10m ../godot-bin/Godot_v4.3-stable_linux.x86_64 --headless --fixed-fps 60 --path . res://tests/tests.tscn 2>&1 | tee tests.log
           ! grep -E "SCRIPT ERROR|Parse Error|Failed to load script" tests.log
           grep -q '^FAILURES: 0$' tests.log
-          test "$(grep -c '^PASS  ' tests.log)" -eq 42
+          test "$(grep -c '^PASS  ' tests.log)" -eq "$(sed -n 's/^CHECKS: //p' tests.log | tail -1)"
       - name: Export debug APK
         working-directory: Anton-Horror
         run: |
