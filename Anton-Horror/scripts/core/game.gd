@@ -411,6 +411,7 @@ func _show_caught_overlay() -> void:
  touch.release_all()
  touch.visible=false
  var overlay=ColorRect.new()
+ overlay.name="CaughtOverlay"
  overlay.color=Color(0.02,0.01,0.01,.94)
  overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  overlay.mouse_filter=Control.MOUSE_FILTER_STOP

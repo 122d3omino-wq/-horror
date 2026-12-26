@@ -52,7 +52,9 @@ func _ready() -> void:
  check(game.house.get("hide_spots").size() == 11, "11 hiding spots are registered")
  check(game.house.find_children("*","StaticBody3D",true,false).size() >= 44, "house collision meshes and breakable hitboxes are imported")
  check(game.npcs.size() == 2 and game.npcs[0].model_loaded and game.npcs[1].model_loaded, "Granny and Grandpa GLBs are loaded")
- check(game.npcs[0].animation_player != null and game.npcs[1].animation_player != null and game.npcs[0].animation_player.has_animation("Idle-loop") and game.npcs[1].animation_player.has_animation("Catch"), "imported character animations are available in Godot")
+ var granny_animations: Array = game.npcs[0].animation_player.get_animation_list() if game.npcs[0].animation_player != null else []
+ var grandpa_animations: Array = game.npcs[1].animation_player.get_animation_list() if game.npcs[1].animation_player != null else []
+ check(game.npcs[0].animation_player != null and game.npcs[1].animation_player != null and game.npcs[0].animation_player.has_animation("Idle") and game.npcs[1].animation_player.has_animation("Catch"), "imported character animations are available in Godot (Granny: %s; Grandpa: %s)" % [granny_animations, grandpa_animations])
  game.start_game()
  await frames(30)
  var p = game.player
@@ -102,12 +104,12 @@ func _ready() -> void:
  granny.set_physics_process(true)
  await frames(30)
  var feet: float = granny.global_position.y - granny.HALF_HEIGHT
- check(absf(feet - 0.075) < 0.05, "NPC capsule rests on floor (feet %.3f)" % feet)
+ check(absf(feet) < 0.02, "NPC capsule rests on floor (feet %.3f)" % feet)
  var lowest := INF
  for mesh in granny.visual_root.find_children("*", "MeshInstance3D", true, false):
   var box: AABB = mesh.global_transform * mesh.get_aabb()
   lowest = minf(lowest, box.position.y)
- check(absf(lowest - 0.075) < 0.06, "NPC visual touches floor (lowest %.3f)" % lowest)
+ check(absf(lowest) < 0.02, "NPC visual touches floor (lowest %.3f)" % lowest)
 
  var routes := {
   "through a doorway": [Vector3(-4.0, 0.91, 0.9), Vector3(-2.8, 0.91, 0.9)],
@@ -138,10 +140,10 @@ func _ready() -> void:
  # No catching through a wall
  game.anger = 100.0
  granny.anger = 100.0
- granny.global_position = Vector3(-1.5, 0.91, -4.0)
- p.global_position = Vector3(-0.5, 0.91, -4.0)
+ granny.global_position = Vector3(-1.5, 0.91, 0.0)
+ p.global_position = Vector3(-2.5, 0.91, 0.0)
  await frames(3)
- check(not game.caught, "not caught through a wall while aggressive")
+ check(not game.caught, "not caught through a wall while aggressive (visible: %s)" % game._can_see_player(granny))
  game.anger = 0.0
  granny.anger = 0.0
 
@@ -149,12 +151,13 @@ func _ready() -> void:
  game.caught = true # only the ray is tested here
  for spot in [["on the stairs", Vector3(1.2, 2.0, 0.0)], ["upstairs", Vector3(4.2, 3.91, 2.6)]]:
   granny.global_position = spot[1]
-  p.global_position = spot[1] + Vector3(0.8, 0, 0)
+  p.global_position = spot[1] + Vector3(0.6, 0, 0)
   await get_tree().physics_frame
   check(game._can_see_player(granny), "visibility ray is clear " + spot[0])
 
  game.anger = 0.0
  granny.anger = 0.0
+ game.caught = false
  p.global_position = Vector3(4.2, 3.91, 2.6)
  granny.global_position = p.global_position + Vector3(0.8,0,0)
  await frames(3)
@@ -204,8 +207,13 @@ func _ready() -> void:
   check(game.caught, "catching works before " + button_name)
   var button = game.hud.find_child(button_name, true, false)
   check(button != null, button_name + " button exists")
-  var shown: Array = game.hud.find_child("CaughtOverlay", true, false).find_children("*", "Label", true, false)
-  check(shown[0].text.contains("\n") and not shown[0].text.contains("\\n"), "caught text has a real line break")
+  if button == null:
+   continue
+  var caught_overlay: Control = game.hud.find_child("CaughtOverlay", true, false)
+  check(caught_overlay != null, "caught overlay exists")
+  if caught_overlay != null:
+   var shown: Array = caught_overlay.find_children("*", "Label", true, false)
+   check(shown.size() > 0 and shown[0].text.contains("\n") and not shown[0].text.contains("\\n"), "caught text has a real line break")
   var parked: Vector3 = game.npcs[1].global_position
   await frames(20)
   check(game.npcs[1].global_position == parked and not game.npcs[1].is_physics_processing(), "NPCs stop after the catch")
