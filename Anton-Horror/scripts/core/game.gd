@@ -12,11 +12,8 @@ var chaos=0
 var started=false
 var menu:CanvasLayer
 var hud:CanvasLayer
-var props=[]
 var msg=""
 var msg_time=0.0
-var water_level=0.0
-var water_mesh:MeshInstance3D
 var caught=false
 var settings_config=ConfigFile.new()
 var master_volume=0.8
@@ -380,9 +377,6 @@ func _process(d):
  msg_time-=d
  hud.get_node("Message").text=msg if msg_time>0 else ""
  hud.get_node("Status").text="Раздражение: %d%%  |  Беспорядок: %d" %[int(anger),chaos]
- if water_level>0:
-  water_mesh.scale.x=min(2.8,water_mesh.scale.x+d*.08)
-  water_mesh.scale.z=min(2.2,water_mesh.scale.z+d*.06)
  for n in npcs:
   n.anger=anger
   n.target=player if anger>=25 else null
