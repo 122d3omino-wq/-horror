@@ -87,6 +87,16 @@ func _ready() -> void:
  game.touch.release_all()
  check(not p.mobile_move.forward, "release_all clears input")
 
+ # Hiding is held at the hide marker without leaving the camera underground or in a wall.
+ var hide_spot: Node3D = game.house.hide_spots[0]
+ p.global_position = hide_spot.global_position + Vector3(0.8, 0.0, 0.0)
+ await frames(3)
+ game.toggle_hide()
+ check(p.hidden and p.global_position.distance_to(hide_spot.global_position) < 1.0, "player snaps safely into a hiding spot")
+ check(game.hud.find_child("HideOverlay", true, false) != null, "hiding shows a clear stealth overlay")
+ game.toggle_hide()
+ check(not p.hidden and game.hud.find_child("HideOverlay", true, false) == null, "leaving hiding restores normal camera controls")
+
  # Layout on wide, 4:3 and base screens
  for screen in [Vector2i(1600, 720), Vector2i(1280, 960), Vector2i(1280, 720)]:
   get_tree().root.content_scale_size = screen
@@ -187,6 +197,7 @@ func _ready() -> void:
  check(p.look_sensitivity_scale == 1.5, "sensitivity applied")
  check(AudioManager.music_player != null and AudioManager.music_player.playing, "music stream is playing")
  check(AudioManager.ambience_player != null and AudioManager.ambience_player.playing, "ambience stream is playing")
+ check(AudioManager.streams.has("res://audio/break_glass.wav") and AudioManager.streams.has("res://audio/break_prop.wav"), "break prop and glass cues are loaded")
 
  # Imported house interaction and noise response
  p.global_position = Vector3(-4.2, 1.7, 3.8)

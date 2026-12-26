@@ -78,6 +78,8 @@ AUDIO_FILES = [
     PROJECT / "audio/house_ambience.wav",
     PROJECT / "audio/wood_knock.wav",
     PROJECT / "audio/door_creak.wav",
+    PROJECT / "audio/break_glass.wav",
+    PROJECT / "audio/break_prop.wav",
 ]
 for path in AUDIO_FILES:
     if not path.is_file() or path.stat().st_size < 10_000:

@@ -2,7 +2,7 @@ extends Node3D
 ## Runtime support for the imported House.glb.
 ## Break_* nodes are interactable noise sources; Hide_* nodes are hiding markers.
 
-signal noise(where: Vector3)
+signal noise(where: Vector3, item_name: String)
 
 var breakables: Array[Node3D] = []
 var hide_spots: Array[Node3D] = []
@@ -71,7 +71,7 @@ func break_item(item: Node3D) -> bool:
  else:
   var floor_y := 3.02 if item.position.y >= 3.0 else 0.02
   _tip(item, Vector3(item.position.x, floor_y + 0.08, item.position.z))
- noise.emit(where)
+ noise.emit(where, item.name)
  return true
 
 func _tip(item: Node3D, target: Vector3) -> void:

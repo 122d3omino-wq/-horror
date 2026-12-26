@@ -14,6 +14,8 @@ tools/audio/generate_ambience.py writes:
 - Anton-Horror/audio/house_ambience.wav
 - Anton-Horror/audio/wood_knock.wav
 - Anton-Horror/audio/door_creak.wav
+- Anton-Horror/audio/break_glass.wav
+- Anton-Horror/audio/break_prop.wav
 
 ## Validation
 Run from the repository root:

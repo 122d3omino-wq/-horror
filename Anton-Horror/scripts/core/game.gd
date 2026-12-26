@@ -22,6 +22,7 @@ var camera_sensitivity=1.0
 var anger_decay_delay=0.0
 var noise_memory_point:=Vector3.ZERO
 var noise_memory_time=0.0
+var hide_overlay:ColorRect
 const ANGER_DECAY:=3.5
 const ANGER_DECAY_DELAY:=4.0
 const NOISE_MEMORY_SECONDS:=12.0
@@ -354,19 +355,43 @@ func toggle_hide() -> void:
  if not started or caught:
   return
  if player.hidden:
-  player.hide_in_closet()
+  player.leave_hide()
+  if hide_overlay != null:
+   hide_overlay.get_parent().remove_child(hide_overlay)
+   hide_overlay.free()
+   hide_overlay=null
   say("Ты выбрался из укрытия.")
   return
  if house != null:
   var spots: Array = house.get("hide_spots")
   for spot in spots:
    if spot is Node3D and player.global_position.distance_to(spot.global_position) < 1.9:
-    player.hide_in_closet()
+    player.enter_hide(spot)
+    _show_hide_overlay()
     say("Антон затаился. Не шуми...")
     return
  say("Подойди к шкафу, кровати или другому укрытию.")
 
-func _on_house_noise(_where: Vector3) -> void:
+func _show_hide_overlay() -> void:
+ if hide_overlay != null:
+  hide_overlay.queue_free()
+ hide_overlay=ColorRect.new()
+ hide_overlay.name="HideOverlay"
+ hide_overlay.color=Color(0.02,0.02,0.025,0.52)
+ hide_overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
+ hide_overlay.mouse_filter=Control.MOUSE_FILTER_IGNORE
+ hud.add_child(hide_overlay)
+ var label=Label.new()
+ label.text="В УКРЫТИИ"
+ label.horizontal_alignment=HORIZONTAL_ALIGNMENT_CENTER
+ label.vertical_alignment=VERTICAL_ALIGNMENT_BOTTOM
+ label.position=Vector2(0, -70)
+ label.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_WIDE)
+ label.add_theme_font_size_override("font_size",18)
+ label.add_theme_color_override("font_color",Color(0.78,0.74,0.68))
+ hide_overlay.add_child(label)
+
+func _on_house_noise(_where: Vector3, item_name: String) -> void:
  chaos += 1
  anger = minf(100.0,anger + 35.0)
  anger_decay_delay = ANGER_DECAY_DELAY
@@ -375,6 +400,11 @@ func _on_house_noise(_where: Vector3) -> void:
  for n in npcs:
   n.anger = anger
   n.set_investigation(_where, NOISE_MEMORY_SECONDS)
+ if has_node("/root/AudioManager"):
+  if item_name.contains("vase") or item_name.contains("glass") or item_name.contains("pot"):
+   AudioManager.play_sfx("break_glass")
+  else:
+   AudioManager.play_sfx("break_prop")
  say("Шум привлёк бабушку и деда!",3.0)
 
 func _unhandled_input(event):
