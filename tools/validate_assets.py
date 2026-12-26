@@ -75,6 +75,7 @@ for name, path in ASSETS.items():
 
 AUDIO_FILES = [
     PROJECT / "audio/horror_music.wav",
+    PROJECT / "audio/menu_music.wav",
     PROJECT / "audio/chase_music.wav",
     PROJECT / "audio/house_ambience.wav",
     PROJECT / "audio/wood_knock.wav",

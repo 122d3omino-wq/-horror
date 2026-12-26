@@ -11,6 +11,7 @@ The following is the only authoritative list of runtime assets and their generat
 ## Generated audio
 tools/audio/generate_ambience.py writes:
 - Anton-Horror/audio/horror_music.wav
+- Anton-Horror/audio/menu_music.wav
 - Anton-Horror/audio/chase_music.wav
 - Anton-Horror/audio/house_ambience.wav
 - Anton-Horror/audio/wood_knock.wav

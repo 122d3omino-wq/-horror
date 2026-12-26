@@ -118,6 +118,8 @@ func build_hud():
  hud.add_child(touch)
 
 func show_menu():
+ if has_node("/root/AudioManager"):
+  AudioManager.set_menu_active(true)
  hud.visible=false
  menu=CanvasLayer.new()
  menu.layer=10
@@ -322,6 +324,8 @@ func start_game():
  menu.queue_free()
  hud.visible=true
  started=true
+ if has_node("/root/AudioManager"):
+  AudioManager.set_menu_active(false)
  player.set_physics_process(true)
  for n in npcs:
   n.set_physics_process(true)

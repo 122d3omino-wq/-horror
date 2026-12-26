@@ -47,6 +47,7 @@ func _ready() -> void:
  await load_game()
  check(game != null and game.has_method("start_game"), "main scene and scripts load")
  check(game.menu != null and not game.hud.visible, "main menu shown on launch")
+ check(AudioManager.music_mode=="menu" and AudioManager.menu_music_player.playing, "dedicated menu music is active")
  check(game.house != null, "imported House.glb is loaded")
  check(game.house.get("breakables").size() == 39, "39 breakable props are registered")
  check(game.house.get("hide_spots").size() == 11, "11 hiding spots are registered")
@@ -62,8 +63,16 @@ func _ready() -> void:
   grandpa_has_animations = grandpa_has_animations and game.npcs[1].animation_player != null and game.npcs[1].animation_player.has_animation(animation_name)
  check(granny_has_animations and grandpa_has_animations, "all imported character animations are available in Godot (Granny: %s; Grandpa: %s)" % [granny_animations, grandpa_animations])
  game.start_game()
+ check(AudioManager.music_mode=="gameplay", "menu music transitions to gameplay score")
  await frames(30)
  var p = game.player
+ game.anger=100.0
+ game.npcs[0].global_position=p.global_position+Vector3(2.0,0.0,0.0)
+ await frames(2)
+ check(AudioManager.music_mode=="chase", "visible angry NPC automatically triggers chase music")
+ game.anger=0.0
+ await frames(2)
+ check(AudioManager.music_mode=="gameplay", "chase score fades back when pursuit ends")
 
  # Stairs
  park_npcs()
@@ -202,11 +211,12 @@ func _ready() -> void:
  check(AudioManager.music_player != null and AudioManager.music_player.playing, "music stream is playing")
  check(AudioManager.ambience_player != null and AudioManager.ambience_player.playing, "ambience stream is playing")
  check(AudioManager.streams.has("res://audio/break_glass.wav") and AudioManager.streams.has("res://audio/break_prop.wav"), "break prop and glass cues are loaded")
+ check(AudioManager.streams.has("res://audio/menu_music.wav"), "original menu theme is loaded")
  check(AudioManager.streams.has("res://audio/chase_music.wav"), "original chase music is loaded")
  AudioManager.set_chase_active(true)
- check(AudioManager.chase_active and AudioManager.chase_music_player.playing, "chase music can switch on")
+ check(AudioManager.music_mode=="chase" and AudioManager.chase_music_player.playing, "chase music can switch on")
  AudioManager.set_chase_active(false)
- check(not AudioManager.chase_active, "chase music returns to the calm theme")
+ check(AudioManager.music_mode=="gameplay", "chase music returns to the calm theme")
 
  # Imported house interaction and noise response
  p.global_position = Vector3(-4.2, 1.7, 3.8)

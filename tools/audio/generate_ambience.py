@@ -79,6 +79,32 @@ for i in range(N):
     music_r.append(math.tanh(right*1.65)*fade*0.78)
 write_wav("horror_music.wav",music_l,music_r)
 
+# Original menu theme: softer bell-like notes over a warm, unsettled drone.
+MENU_DURATION=32.0
+menu_l=[]; menu_r=[]
+menu_roots=(55.0,49.0,58.27,46.25)
+menu_notes=(392.0,349.23,311.13,369.99,293.66,349.23,415.30,311.13)
+menu_events=[(i*2.0,menu_notes[i%len(menu_notes)]) for i in range(16)]
+for i in range(int(RATE*MENU_DURATION)):
+    t=i/RATE
+    root=menu_roots[int(t//8.0)%len(menu_roots)]
+    swell=.72+.28*math.sin(2*math.pi*t/19.0)
+    pad=(.075*math.sin(2*math.pi*root*t)+.035*math.sin(2*math.pi*root*1.5*t+.4))
+    bell_l=bell_r=0.0
+    for start,f in menu_events:
+        age=t-start
+        if 0.0<=age<2.0:
+            env=(1.0-math.exp(-age*9.0))*math.exp(-age*1.7)
+            tone=math.sin(2*math.pi*f*age)+.24*math.sin(2*math.pi*f*2.01*age+.2)
+            note=tone*.075*env
+            bell_l+=note
+            bell_r+=note*.83
+    air=.012*math.sin(2*math.pi*82.4*t+math.sin(t*.21))
+    left=math.tanh((pad*swell+bell_l+air)*1.6)*.82
+    right=math.tanh((pad*.94*swell+bell_r+air*.91)*1.6)*.82
+    menu_l.append(left); menu_r.append(right)
+write_wav("menu_music.wav",menu_l,menu_r)
+
 # Original chase cue: 100 BPM pulsing bass, a hard heartbeat and a dissonant
 # eight-step motif. Forty beats make the 24-second loop land on the downbeat.
 CHASE_DURATION = 24.0
