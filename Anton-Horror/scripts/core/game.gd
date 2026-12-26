@@ -24,6 +24,11 @@ func _ready():
  randomize()
  _load_user_settings()
  build_house()
+ # Wait until imported house colliders (including StairRamp-colonly) are in the
+ # physics/navigation servers before baking the navmesh. Baking too early left
+ # NPCs and stair tests without a usable path between floors.
+ await get_tree().process_frame
+ await get_tree().physics_frame
  build_navigation()
  player=CharacterBody3D.new()
  player.set_script(PLAYER)
@@ -406,7 +411,6 @@ func _show_caught_overlay() -> void:
  touch.release_all()
  touch.visible=false
  var overlay=ColorRect.new()
- overlay.name="CaughtOverlay"
  overlay.color=Color(0.02,0.01,0.01,.94)
  overlay.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
  overlay.mouse_filter=Control.MOUSE_FILTER_STOP
@@ -443,10 +447,12 @@ func build_navigation():
  nm.geometry_parsed_geometry_type=NavigationMesh.PARSED_GEOMETRY_STATIC_COLLIDERS
  nm.cell_size=.1
  nm.cell_height=.05
- nm.agent_radius=.4
+ nm.agent_radius=.35
  nm.agent_height=1.75
- nm.agent_max_climb=.15
- nm.agent_max_slope=45.0
+ # Stair steps are ~0.15m; allow a little more climb and steeper slope so the
+ # StairRamp-colonly and residual step colliders both remain walkable.
+ nm.agent_max_climb=.35
+ nm.agent_max_slope=55.0
  var source=NavigationMeshSourceGeometryData3D.new()
  NavigationServer3D.parse_source_geometry_data(nm,source,self)
  NavigationServer3D.bake_from_source_geometry_data(nm,source)

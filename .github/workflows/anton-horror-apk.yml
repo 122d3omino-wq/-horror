@@ -66,7 +66,9 @@ jobs:
         run: |
           mkdir -p Anton-Horror/models/characters/granny Anton-Horror/models/characters/grandpa
           GRANNY_OUTPUT="$GITHUB_WORKSPACE/Anton-Horror/models/characters/granny/Granny.glb" blender --background --python tools/characters/make_granny.py
+          test -s Anton-Horror/models/characters/granny/Granny.glb
           python3 tools/characters/make_grandpa.py Anton-Horror/models/characters/grandpa/Grandpa.glb
+          test -s Anton-Horror/models/characters/grandpa/Grandpa.glb
           python3 - <<'PY'
           import json, pathlib, struct
           expected = {"Idle-loop", "Walk-loop", "Run-loop", "Catch"}
@@ -83,6 +85,7 @@ jobs:
               actual = {animation.get("name") for animation in document.get("animations", [])}
               missing = expected - actual
               assert not missing, f"{path}: missing animations {sorted(missing)}; found {sorted(actual)}"
+              assert document.get("skins"), f"{path}: missing skin"
               print(f"Validated {path}: {sorted(actual)}")
           PY
       - name: Generate two-storey house GLB
