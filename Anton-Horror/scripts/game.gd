@@ -386,7 +386,7 @@ func _process(d):
  for n in npcs:
   n.anger=anger
   n.target=player if anger>=25 else null
-  if n.global_position.distance_to(player.global_position)<1.15 and not player.hidden and not caught and _can_see_player(n):
+  if n.anger >= 25.0 and n.global_position.distance_to(player.global_position)<1.15 and not player.hidden and not caught and _can_see_player(n):
    caught=true
    Input.mouse_mode=Input.MOUSE_MODE_VISIBLE
    player.set_physics_process(false)

@@ -134,10 +134,14 @@ func _ready() -> void:
  granny.set_physics_process(false)
 
  # No catching through a wall
+ game.anger = 100.0
+ granny.anger = 100.0
  granny.global_position = Vector3(-1.5, 0.91, -4.0)
  p.global_position = Vector3(-0.5, 0.91, -4.0)
  await frames(3)
- check(not game.caught, "not caught through a wall")
+ check(not game.caught, "not caught through a wall while aggressive")
+ game.anger = 0.0
+ granny.anger = 0.0
 
  # Catching still works where it should be possible
  game.caught = true # only the ray is tested here
@@ -170,8 +174,8 @@ func _ready() -> void:
  # Imported house interaction and noise response
  p.global_position = Vector3(-4.2, 1.7, 3.8)
  p.rotation.y = 0.0
- p.pitch = -0.55
- p.get_node("Head").rotation.x = -0.55
+ p.pitch = -0.68
+ p.get_node("Head").rotation.x = -0.68
  await frames(3)
  var chaos_before: int = game.chaos
  game.interact_action()

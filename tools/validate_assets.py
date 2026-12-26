@@ -42,3 +42,13 @@ for name, path in ASSETS.items():
   assert sum(item.startswith("Hide_") for item in nodes) == 11
   assert sum(item.startswith("Light_") for item in nodes) == 11
  print(f"OK {name}: {path.stat().st_size:,} bytes, md5={md5}")
+
+AUDIO_FILES = [
+ PROJECT / "audio/horror_music.wav",
+ PROJECT / "audio/house_ambience.wav",
+ PROJECT / "audio/wood_knock.wav",
+ PROJECT / "audio/door_creak.wav",
+]
+for path in AUDIO_FILES:
+ assert path.is_file() and path.stat().st_size > 10_000, f"Missing generated audio: {path}"
+ print(f"OK audio: {path.name} ({path.stat().st_size:,} bytes)")

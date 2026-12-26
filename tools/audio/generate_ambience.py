@@ -5,7 +5,7 @@ from pathlib import Path
 
 RATE = 22050
 DURATION = 40.0
-ROOT = Path(__file__).resolve().parents[1] / "Anton-Horror" / "audio"
+ROOT = Path(__file__).resolve().parents[2] / "Anton-Horror" / "audio"
 ROOT.mkdir(parents=True, exist_ok=True)
 rng = random.Random(231223)
 N = int(RATE * DURATION)
