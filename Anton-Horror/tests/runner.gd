@@ -50,7 +50,9 @@ func _ready() -> void:
  check(game.house != null, "imported House.glb is loaded")
  check(game.house.get("breakables").size() == 39, "39 breakable props are registered")
  check(game.house.get("hide_spots").size() == 11, "11 hiding spots are registered")
+ check(game.house.find_children("*","StaticBody3D",true,false).size() >= 44, "house collision meshes and breakable hitboxes are imported")
  check(game.npcs.size() == 2 and game.npcs[0].model_loaded and game.npcs[1].model_loaded, "Granny and Grandpa GLBs are loaded")
+ check(game.npcs[0].animation_player != null and game.npcs[1].animation_player != null and game.npcs[0].animation_player.has_animation("Idle-loop") and game.npcs[1].animation_player.has_animation("Catch"), "imported character animations are available in Godot")
  game.start_game()
  await frames(30)
  var p = game.player
@@ -151,6 +153,12 @@ func _ready() -> void:
   await get_tree().physics_frame
   check(game._can_see_player(granny), "visibility ray is clear " + spot[0])
 
+ game.anger = 0.0
+ granny.anger = 0.0
+ p.global_position = Vector3(4.2, 3.91, 2.6)
+ granny.global_position = p.global_position + Vector3(0.8,0,0)
+ await frames(3)
+ check(not game.caught, "NPC does not catch by proximity before noise")
  granny.global_position = Vector3(30, 1, 30)
  game.caught = false
 

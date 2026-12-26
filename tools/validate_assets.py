@@ -41,6 +41,7 @@ for name, path in ASSETS.items():
   assert sum(item.startswith("Break_") for item in nodes) == 39
   assert sum(item.startswith("Hide_") for item in nodes) == 11
   assert sum(item.startswith("Light_") for item in nodes) == 11
+  assert {"House-col", "StairRamp-colonly", "Railing-col", "FrontDoor-col", "Ground-col"} <= set(nodes)
  print(f"OK {name}: {path.stat().st_size:,} bytes, md5={md5}")
 
 AUDIO_FILES = [
