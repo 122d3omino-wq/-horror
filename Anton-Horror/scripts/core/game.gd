@@ -19,6 +19,12 @@ var settings_config=ConfigFile.new()
 var master_volume=0.8
 var music_volume=0.72
 var camera_sensitivity=1.0
+var anger_decay_delay=0.0
+var noise_memory_point:=Vector3.ZERO
+var noise_memory_time=0.0
+const ANGER_DECAY:=3.5
+const ANGER_DECAY_DELAY:=4.0
+const NOISE_MEMORY_SECONDS:=12.0
 
 func _ready():
  randomize()
@@ -363,9 +369,12 @@ func toggle_hide() -> void:
 func _on_house_noise(_where: Vector3) -> void:
  chaos += 1
  anger = minf(100.0,anger + 35.0)
+ anger_decay_delay = ANGER_DECAY_DELAY
+ noise_memory_point = _where
+ noise_memory_time = NOISE_MEMORY_SECONDS
  for n in npcs:
   n.anger = anger
-  n.target = player
+  n.set_investigation(_where, NOISE_MEMORY_SECONDS)
  say("Шум привлёк бабушку и деда!",3.0)
 
 func _unhandled_input(event):
@@ -380,11 +389,23 @@ func _unhandled_input(event):
 func _process(d):
  if not started: return
  msg_time-=d
+ if anger_decay_delay > 0.0:
+  anger_decay_delay=maxf(0.0,anger_decay_delay-d)
+ elif anger>0.0:
+  anger=maxf(0.0,anger-ANGER_DECAY*d)
+ if noise_memory_time>0.0:
+  noise_memory_time=maxf(0.0,noise_memory_time-d)
  hud.get_node("Message").text=msg if msg_time>0 else ""
  hud.get_node("Status").text="Раздражение: %d%%  |  Беспорядок: %d" %[int(anger),chaos]
  for n in npcs:
   n.anger=anger
-  n.target=player if anger>=25 else null
+  n.investigation_timer=maxf(0.0,n.investigation_timer-d)
+  if anger>=25.0 and not player.hidden and _can_see_player(n):
+   n.target=player
+  else:
+   n.target=null
+  if noise_memory_time>0.0:
+   n.investigation_point=noise_memory_point
   if n.anger >= 25.0 and n.global_position.distance_to(player.global_position)<1.15 and not player.hidden and not caught and _can_see_player(n):
    caught=true
    Input.mouse_mode=Input.MOUSE_MODE_VISIBLE

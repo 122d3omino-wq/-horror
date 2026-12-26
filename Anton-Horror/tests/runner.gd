@@ -197,7 +197,11 @@ func _ready() -> void:
  var chaos_before: int = game.chaos
  game.interact_action()
  check(game.chaos == chaos_before + 1, "action button breaks an imported house prop")
- check(game.anger >= 25.0 and game.npcs[0].target == p, "breaking a prop alerts both grandparents")
+ check(game.anger >= 25.0 and game.npcs[0].investigation_timer > 0.0, "breaking a prop alerts both grandparents")
+ var anger_before_decay: float = game.anger
+ game.anger_decay_delay = 0.0
+ await frames(60)
+ check(game.anger < anger_before_decay, "unresolved agitation decays over time")
 
  # Caught screen, restart, menu
  for button_name in ["Restart", "MainMenu"]:

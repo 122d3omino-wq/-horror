@@ -20,6 +20,8 @@ var path_index := 0
 var repath := 0.0
 var stuck_timer := 0.0
 var stuck_from := Vector3.ZERO
+var investigation_point := Vector3.ZERO
+var investigation_timer := 0.0
 
 # Kept only as a temporary compatibility fallback while the supplied binary assets
 # are transferred into the repository. When the exact model files exist, this path
@@ -288,9 +290,14 @@ func _wander() -> void:
  wait = randf_range(2,4)
  repath = 0.0
 
+func set_investigation(point: Vector3, duration: float) -> void:
+ investigation_point = point
+ investigation_timer = duration
+
 func _physics_process(delta: float) -> void:
  var chasing: bool = target != null and is_instance_valid(target) and anger >= 25.0 and not target.get("hidden")
- var goal: Vector3 = _feet(target.global_position) if chasing else wander
+ var investigating: bool = not chasing and investigation_timer > 0.0
+ var goal: Vector3 = _feet(target.global_position) if chasing else (_feet(investigation_point) if investigating else wander)
  repath -= delta
  if repath <= 0.0:
   path = _path_to(goal)
