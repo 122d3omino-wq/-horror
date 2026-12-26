@@ -1,7 +1,7 @@
 extends Node3D
-const PLAYER=preload("res://scripts/player.gd")
-const NPC=preload("res://scripts/grandparent.gd")
-const TOUCH=preload("res://scripts/touch_controls.gd")
+const PLAYER=preload("res://scripts/player/player.gd")
+const NPC=preload("res://scripts/ai/grandparent.gd")
+const TOUCH=preload("res://scripts/player/touch_controls.gd")
 const HOUSE_SCRIPT=preload("res://scripts/environment/house.gd")
 var touch
 var house: Node3D
