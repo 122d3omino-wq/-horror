@@ -67,11 +67,13 @@ jobs:
           blender --version
       - name: Generate and validate Granny and Grandpa GLBs
         run: |
-          mkdir -p Anton-Horror/models/characters/granny Anton-Horror/models/characters/grandpa
+          mkdir -p Anton-Horror/models/characters/granny Anton-Horror/models/characters/grandpa Anton-Horror/models/characters/uncle
           GRANNY_OUTPUT="$GITHUB_WORKSPACE/Anton-Horror/models/characters/granny/Granny.glb" blender --background --python tools/characters/make_granny.py
           test -s Anton-Horror/models/characters/granny/Granny.glb
           python3 tools/characters/make_grandpa.py Anton-Horror/models/characters/grandpa/Grandpa.glb
           test -s Anton-Horror/models/characters/grandpa/Grandpa.glb
+          python3 tools/characters/make_uncle.py Anton-Horror/models/characters/uncle/Uncle.glb
+          test -s Anton-Horror/models/characters/uncle/Uncle.glb
           python3 - <<'PY'
           import json, pathlib, struct
           expected = {"Idle-loop", "Walk-loop", "Run-loop", "Catch"}
