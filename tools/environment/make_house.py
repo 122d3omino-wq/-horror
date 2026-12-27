@@ -104,12 +104,41 @@ def wall(node, axis, at, a, b, y, mat_minus, mat_plus, doors=()):
 
 # ---- shell ----
 shell = Node("House-col")
-shell.box("floor", -7, -.2, -5, 7, 0, 5)
+# Ground floor leaves a stair opening above the new basement.
+shell.box("floor", -7, -.2, -5, -6.55, 0, 5)
+shell.box("floor", -2.95, -.2, -5, 7, 0, 5)
+shell.box("floor", -6.55, -.2, -1.0, -2.95, 0, 5)
+shell.box("floor", -6.55, -.2, -5, -2.95, 0, -4.75)
 for x0, z0, x1, z1 in ((-7, -5, .6, 5), (2, -5, 7, 5), (.6, -5, 2, -2.5), (.6, 2.5, 2, 5)):     # upper floor, stair hole
     shell.box("floor", x0, H, z0, x1, F2, z1, {"-y": "plaster", "+x": "darkwood", "-x": "darkwood"})
 shell.box("plaster", -7, F2 + H, -5, 7, F2 + H + .2, 5)
 # kitchen and bathroom floors are tiled
 shell.box("tiles", -6.9, 0, -.9, -2.1, .006, 4.9); shell.box("tiles", 2.1, 0, -4.9, 6.9, .006, -1.1)
+
+# ---- basement below the pantry ----
+basement = Node("Basement-col")
+basement.box("floor", -6.8, -3.25, -4.95, -2.7, -3.05, -.8)
+basement.box("plaster", -6.8, -3.05, -4.95, -6.6, 0.0, -.8)
+basement.box("plaster", -2.9, -3.05, -4.95, -2.7, 0.0, -.8)
+basement.box("plaster", -6.8, -3.05, -4.95, -2.7, 0.0, -4.75)
+basement.box("plaster", -6.8, -3.05, -.98, -2.7, 0.0, -.8)
+# Sloped collision ramp and visible timber steps connect the pantry hatch to the cellar.
+basement_ramp = Node("BasementRamp-colonly")
+basement_ramp.quad("black", [(-6.25, 0.0, -1.05), (-4.65, 0.0, -1.05), (-4.65, -3.0, -4.65), (-6.25, -3.0, -4.65)])
+basement_steps = Node("BasementStairs")
+for i in range(12):
+    z0 = -1.12 - i * .29
+    y0 = -.25 * (i + 1)
+    basement_steps.box("wood", -6.2, y0 - .06, z0 - .26, -4.7, y0, z0)
+    basement_steps.box("darkwood", -6.25, y0, z0 - .04, -4.65, y0 + .045, z0)
+# cellar shelves, crates and a cold lamp
+cellar_shelf = furn("BasementShelf")
+for y in (-2.45, -1.65):
+    cellar_shelf.box("wood", -6.55, y, -3.9, -5.05, y + .07, -3.55)
+for i in range(3):
+    basement_steps.box("wood", -3.8 + i*.35, -3.05, -3.95, -3.5 + i*.35, -2.45, -3.65)
+marker("Spawn_basement", -5.35, -3.0, -2.0, math.pi)
+marker("Light_basement", -4.7, -1.1, -3.7)
 
 # outer walls, per room so each side gets its own wallpaper
 for y, rooms in ((0, dict(lf="wp_green", lb="darkwood", hall="wp_hall", rf="wp_red", rb="tiles", sl=-1, sr=-1)),
@@ -356,7 +385,7 @@ for name, x, z in (("kitchen", -4.5, 2), ("pantry", -4.5, -3), ("hall", -.6, 3),
     marker("Light_" + name, x, 2.45, z); deco.cyl("gold", x, 2.62, z, .2, .18, .05)
 for name, x, z in (("grandparents", -4.5, 2), ("workshop", -4.5, -3), ("landing", -.7, 0), ("anton", 4.5, 2.5), ("storage", 4.5, -2.5)):
     marker("Light_" + name, x, F2+2.45, z); deco.cyl("gold", x, F2+2.62, z, .2, .18, .05)
-marker("Spawn_player", 4.2, F2+.05, 2.6); marker("Spawn_granny", -4.0, .05, .9); marker("Spawn_grandpa", -4.5, F2+.05, -2.5)
+marker("Spawn_player", 4.2, F2+.05, 2.6); marker("Spawn_granny", -4.0, .05, .9); marker("Spawn_grandpa", -4.5, F2+.05, -2.5); marker("Spawn_uncle", -5.5, F2+.05, -3.5)
 
 roof = Node("Roof")
 e, top, base = 7.4, 8.4, 6.0
