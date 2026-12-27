@@ -30,3 +30,16 @@ Updated 2026-12-26. PROJECT_CONTEXT.md is the canonical file map and branch refe
 - [ ] Android APK export and artifact upload pass.
 - [ ] Install the APK on Android and verify landscape orientation, touch, audio, house navigation, models and animations.
 - [ ] Record tested APK SHA-256 and workflow URL.
+
+## P4 — Uncle Sasha and expanded house (2026-12-27)
+- [x] Add Uncle Sasha character generator with Idle, Walk, Run, Search and Catch animations.
+- [x] Generate and validate Uncle Sasha GLB in CI; publish generated model artifact.
+- [x] Add occasional sleep routines for Grandma and Grandpa.
+- [x] Add Grandma kitchen/baking routine.
+- [x] Activate Uncle Sasha after repeated noise and assign a three-spot floor-cleaning punishment.
+- [x] Add basement geometry, ramp access, spawn marker and lighting to the house generator.
+- [ ] Verify basement import, navigation and traversal in Godot 4.3.
+- [ ] Add window opening/breaking interactions (window geometry already exists).
+- [ ] Add slingshot item, limited ammo, projectile and temporary Granny stun.
+- [ ] Add further Uncle Sasha chores and task completion feedback.
+- [ ] Commit the generated Uncle.glb binary to Git (currently reproducibly generated in CI; model also published as an Actions artifact).
