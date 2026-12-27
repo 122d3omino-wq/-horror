@@ -21,6 +21,8 @@ Last audited: 2026-12-26. This file is the single source of truth for coding age
 - NPC AI and animation: Anton-Horror/scripts/ai/grandparent.gd
 - Audio autoload: Anton-Horror/scripts/audio/audio_manager.gd
 - Imported house behaviour: Anton-Horror/scripts/environment/house.gd
+- Uncle Sasha generator: tools/characters/make_uncle.py
+- Uncle Sasha runtime model: Anton-Horror/models/characters/uncle/Uncle.glb (generated during CI)
 
 ## Canonical assets and generators
 
@@ -28,7 +30,8 @@ Last audited: 2026-12-26. This file is the single source of truth for coding age
 |---|---|---|
 | models/characters/granny/Granny.glb | tools/characters/make_granny.py | 45bd17460a4bb575f169ecee3dc925af |
 | models/characters/grandpa/Grandpa.glb | tools/characters/make_grandpa.py | f12aaa9477eb039a5d4bab9cfb3fb854 |
-| models/environment/House.glb | tools/environment/make_house.py | 9486e4f9584d74bc63fcc1f8c9d9b72f |
+| models/environment/House.glb | tools/environment/make_house.py | regenerated after basement update |
+| models/characters/uncle/Uncle.glb | tools/characters/make_uncle.py | 9f384f61088c29f26898590ed7c4811c |
 
 The generators create the runtime GLBs during CI before Godot import. The outputs were compared against the saved source artifacts: Grandpa and House generator outputs are byte-for-byte identical. The Granny generator in the repository has a configurable output path and matches the saved generator source apart from that path handling.
 
@@ -41,7 +44,7 @@ The generators create the runtime GLBs during CI before Godot import. The output
 - Collision meshes use the -col and -colonly naming convention.
 
 ### Character content
-Both character GLBs contain a skinned rig and the exact clips Idle-loop, Walk-loop, Run-loop and Catch. The runtime NPC loader reads the GLBs from models/characters/.
+Granny and Grandpa contain a skinned rig and Idle-loop, Walk-loop, Run-loop and Catch. Uncle Sasha contains a skinned rig and Idle-loop, Walk-loop, Run-loop, Search-loop and Catch. The runtime NPC loader reads the GLBs from models/characters/.
 
 ### Audio content
 tools/audio/generate_ambience.py writes horror_music.wav, house_ambience.wav, wood_knock.wav and door_creak.wav into Anton-Horror/audio/.
@@ -49,7 +52,7 @@ tools/audio/generate_ambience.py writes horror_music.wav, house_ambience.wav, wo
 ## Runtime wiring
 - game.gd instantiates House.glb and attaches scripts/environment/house.gd.
 - Player and NPC spawn positions come from the House Spawn_* markers.
-- House Break_* nodes receive runtime collision hitboxes. Breaking one emits a noise signal, increases chaos/anger and makes both NPCs target the player.
+- House Break_* nodes receive runtime collision hitboxes. Breaking one emits a noise signal and increases chaos/anger. After three broken objects, Uncle Sasha activates and assigns a three-spot floor-cleaning punishment. Grandma and Grandpa periodically walk to the shared bedroom or kitchen; these routines pause when danger is high.
 - Hide_* markers are used by the hide action.
 - Light_* markers receive non-shadow-casting OmniLight3D lights for mobile performance.
 - Navigation is baked from imported house collision geometry. Stair access for player and NPCs must be proven by CI gameplay checks.
@@ -61,7 +64,7 @@ tools/audio/generate_ambience.py writes horror_music.wav, house_ambience.wav, wo
 - Anton-Horror/models/environment/: House runtime output.
 - Anton-Horror/scripts/: runtime GDScript; preserve existing resource paths unless every reference is updated.
 - Anton-Horror/tests/: headless gameplay checks.
-- tools/characters/: character generators.
+- tools/characters/: character generators (Granny, Grandpa, Uncle Sasha).
 - tools/environment/: house generator.
 - tools/audio/: audio generator.
 - tools/validate_assets.py: GLB/hash/content validation.
@@ -83,3 +86,11 @@ tools/audio/generate_ambience.py writes horror_music.wav, house_ambience.wav, wo
 4. Do not create duplicate asset folders or alternate copies named final2/new/latest.
 5. A generator existing is not proof its output was generated; a GLB in the Library is not a GLB in Git; a successful import is not proof an APK contains the model.
 6. After changes, run CI and report the commit SHA, changed files, test totals, APK artifact and remaining device checks.
+
+## Current feature status (2026-12-27)
+- Uncle Sasha generator is committed; CI generates and validates his GLB and publishes generated models as an Actions artifact. The binary GLB is not committed as a Git blob yet.
+- Random family routines: Grandpa/Grandma go to the bedroom; Grandma sometimes walks to the kitchen for baking.
+- Uncle Sasha activates after three break events and assigns the floor-cleaning task (three marked spots).
+- Basement geometry and access ramp are generated; navigation and in-game traversal still require CI/gameplay verification.
+- Windows are modeled, but opening/breaking them is not implemented.
+- Slingshot is planned, not implemented.
