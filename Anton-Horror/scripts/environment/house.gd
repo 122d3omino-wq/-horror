@@ -3,6 +3,8 @@ extends Node3D
 ## Break_* nodes are interactable noise sources; Hide_* nodes are hiding markers.
 
 signal noise(where: Vector3, item_name: String)
+signal task_progress(done: int, total: int)
+var cleaning_spots: Array[Node3D] = []
 
 var breakables: Array[Node3D] = []
 var hide_spots: Array[Node3D] = []
@@ -78,3 +80,53 @@ func _tip(item: Node3D, target: Vector3) -> void:
  var tween := create_tween().set_parallel(true)
  tween.tween_property(item, "position", target, 0.35).set_trans(Tween.TRANS_QUAD).set_ease(Tween.EASE_IN)
  tween.tween_property(item, "rotation:z", -PI / 2.0, 0.35)
+
+func create_cleaning_task() -> void:
+ clear_cleaning_task()
+ var positions := [Vector3(-4.2, 0.02, 2.3), Vector3(0.0, 0.02, 1.8), Vector3(4.5, 0.02, 2.0)]
+ for i in range(positions.size()):
+  var spot := Node3D.new()
+  spot.name = "CleaningSpot_%d" % i
+  spot.position = positions[i]
+  add_child(spot)
+  var body := StaticBody3D.new()
+  body.name = "CleaningTarget"
+  var collision := CollisionShape3D.new()
+  var sphere := SphereShape3D.new()
+  sphere.radius = 0.24
+  collision.shape = sphere
+  collision.position.y = 0.12
+  body.add_child(collision)
+  spot.add_child(body)
+  var stain := MeshInstance3D.new()
+  var mesh := CylinderMesh.new()
+  mesh.top_radius = 0.25
+  mesh.bottom_radius = 0.29
+  mesh.height = 0.012
+  stain.mesh = mesh
+  stain.position.y = 0.015
+  var material := StandardMaterial3D.new()
+  material.albedo_color = Color(0.16, 0.12, 0.08, 0.78)
+  material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+  material.roughness = 1.0
+  stain.material_override = material
+  spot.add_child(stain)
+  cleaning_spots.append(spot)
+ task_progress.emit(0, cleaning_spots.size())
+
+func clear_cleaning_task() -> void:
+ for spot in cleaning_spots:
+  if is_instance_valid(spot):
+   spot.queue_free()
+ cleaning_spots.clear()
+
+func clean_from_collider(collider: Object) -> bool:
+ var node := collider as Node
+ while node != null and node != self:
+  if node is Node3D and node.name.begins_with("CleaningSpot_"):
+   cleaning_spots.erase(node)
+   node.queue_free()
+   task_progress.emit(3 - cleaning_spots.size(), 3)
+   return true
+  node = node.get_parent()
+ return false
