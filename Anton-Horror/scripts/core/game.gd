@@ -29,6 +29,7 @@ var activity_schedule := 28.0
 var cleaning_task_active := false
 var cleaning_task_done := 0
 var cleaning_task_total := 3
+var slingshot_ammo := 3
 
 func _ready():
  randomize()
@@ -111,6 +112,11 @@ func build_hud():
  status.position=Vector2(18,18)
  status.add_theme_font_size_override("font_size",19)
  hud.add_child(status)
+ var ammo=Label.new()
+ ammo.name="Ammo"
+ ammo.position=Vector2(18,78)
+ ammo.add_theme_font_size_override("font_size",18)
+ hud.add_child(ammo)
  var message=Label.new()
  message.name="Message"
  message.position=Vector2(18,48)
@@ -121,6 +127,7 @@ func build_hud():
  touch.player=player
  touch.action_pressed.connect(interact_action)
  touch.hide_pressed.connect(toggle_hide)
+ touch.slingshot_pressed.connect(use_slingshot)
  hud.add_child(touch)
 
 func show_menu():
@@ -360,6 +367,41 @@ func interact_action() -> void:
    return
   house.call("break_from_collider",hit.collider)
 
+func use_slingshot() -> void:
+ if not started or caught or player.hidden:
+  return
+ if slingshot_ammo <= 0:
+  say("Камни закончились.", 2.0)
+  return
+ slingshot_ammo -= 1
+ var cam := player.get_node("Head/Camera3D") as Camera3D
+ var origin := cam.global_position
+ var destination := origin - cam.global_transform.basis.z * 16.0
+ var query := PhysicsRayQueryParameters3D.create(origin, destination)
+ query.exclude = [player.get_rid()]
+ var hit := get_world_3d().direct_space_state.intersect_ray(query)
+ var impact: Vector3 = hit.position if not hit.is_empty() else destination
+ var stone := MeshInstance3D.new()
+ var sphere := SphereMesh.new()
+ sphere.radius = 0.055
+ sphere.height = 0.11
+ stone.mesh = sphere
+ var material := StandardMaterial3D.new()
+ material.albedo_color = Color(0.22, 0.19, 0.15)
+ stone.material_override = material
+ add_child(stone)
+ stone.global_position = origin
+ var flight := create_tween()
+ flight.tween_property(stone, "global_position", impact, 0.22)
+ flight.tween_callback(stone.queue_free)
+ if not hit.is_empty():
+  for npc in npcs:
+   if npc.is_granny and (hit.collider == npc or npc.is_ancestor_of(hit.collider)):
+    npc.stun(4.0)
+    say("Попал бабке по лбу! Она оглушена на 4 секунды.", 3.0)
+    return
+ say("Камень улетел. Осталось камней: %d" % slingshot_ammo, 2.0)
+
 func toggle_hide() -> void:
  if not started or caught:
   return
@@ -461,6 +503,8 @@ func _unhandled_input(event):
    interact_action()
   elif event.keycode==KEY_H:
    toggle_hide()
+  elif event.keycode==KEY_F:
+   use_slingshot()
 
 func _process(d):
  if not started: return
@@ -474,12 +518,16 @@ func _process(d):
  elif anger>0.0:
   anger=maxf(0.0,anger-ANGER_DECAY*d)
  hud.get_node("Message").text=msg if msg_time>0 else ""
+ hud.get_node("Ammo").text="Рогатка: %d" % slingshot_ammo
  hud.get_node("Status").text="Раздражение: %d%%  |  Беспорядок: %d%s" %[int(anger),chaos,("  |  Уборка: %d/%d" %[cleaning_task_done,cleaning_task_total]) if cleaning_task_active else ""]
  var chase_active:=false
  for n in npcs:
   n.anger=anger
   n.investigation_timer=maxf(0.0,n.investigation_timer-d)
   if n.is_uncle and not n.uncle_active:
+   continue
+  if n.stun_timer > 0.0:
+   n.target = null
    continue
   var was_chasing:bool=n.target != null and is_instance_valid(n.target)
   var sees_player:bool=anger>=25.0 and not player.hidden and _can_see_player(n)
