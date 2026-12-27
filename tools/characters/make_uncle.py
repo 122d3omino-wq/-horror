@@ -5,7 +5,7 @@
 Модель стоит ногами в начале координат, лицом к +Z, рост около 1.84 м.
 Анимации: Idle-loop, Walk-loop, Run-loop, Search-loop, Catch.
 """
-import io, json, os, struct
+import io, json, os, struct, sys
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 
@@ -444,6 +444,7 @@ def export(path):
         f.write(struct.pack("<II", len(blob), 0x004E4942) + bytes(blob))
 
 if __name__ == "__main__":
-    out = os.path.join(os.path.dirname(os.path.abspath(__file__)), "Uncle.glb")
+    out = sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(os.path.abspath(__file__)), "Uncle.glb")
+    os.makedirs(os.path.dirname(os.path.abspath(out)), exist_ok=True)
     export(out)
     print(out, os.path.getsize(out), "байт,", sum(len(m["i"]) // 3 for m in MESH.values()), "треугольников")
