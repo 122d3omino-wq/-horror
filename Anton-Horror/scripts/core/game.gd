@@ -25,6 +25,7 @@ const ANGER_DECAY:=0.65
 const ANGER_DECAY_DELAY:=12.0
 const NOISE_MEMORY_SECONDS:=18.0
 const LAST_SEEN_MEMORY_SECONDS:=12.0
+var activity_schedule := 28.0
 
 func _ready():
  randomize()
@@ -75,7 +76,8 @@ func house_spawn(marker_name: String, body_offset: float, fallback: Vector3) -> 
 func spawn_npcs() -> void:
  for spec in [
   ["Бабушка","Spawn_granny",Vector3(-4.0,0.91,0.9)],
-  ["Дедушка","Spawn_grandpa",Vector3(-4.5,3.91,-2.5)]
+  ["Дедушка","Spawn_grandpa",Vector3(-4.5,3.91,-2.5)],
+  ["Дядя Саша","Spawn_uncle",Vector3(-5.5,3.91,-3.5)]
  ]:
   var n := CharacterBody3D.new()
   n.name = spec[0]
@@ -416,6 +418,11 @@ func _show_hide_overlay() -> void:
 
 func _on_house_noise(_where: Vector3, item_name: String) -> void:
  chaos += 1
+ if chaos >= 3:
+  for n in npcs:
+   if n.is_uncle and not n.uncle_active:
+    n.activate_uncle(_where)
+    say("Дядя Саша: За бардак будешь отрабатывать!",4.0)
  anger = minf(100.0,anger + 35.0)
  anger_decay_delay = ANGER_DECAY_DELAY
  for n in npcs:
@@ -450,6 +457,10 @@ func _unhandled_input(event):
 
 func _process(d):
  if not started: return
+ activity_schedule -= d
+ if activity_schedule <= 0.0:
+  _schedule_family_activity()
+  activity_schedule = randf_range(24.0, 42.0)
  msg_time-=d
  if anger_decay_delay > 0.0:
   anger_decay_delay=maxf(0.0,anger_decay_delay-d)
@@ -461,6 +472,8 @@ func _process(d):
  for n in npcs:
   n.anger=anger
   n.investigation_timer=maxf(0.0,n.investigation_timer-d)
+  if n.is_uncle and not n.uncle_active:
+   continue
   var was_chasing:bool=n.target != null and is_instance_valid(n.target)
   var sees_player:bool=anger>=25.0 and not player.hidden and _can_see_player(n)
   if sees_player:
@@ -485,9 +498,29 @@ func _process(d):
  if has_node("/root/AudioManager"):
   AudioManager.set_chase_active(chase_active and not caught)
 
+func _schedule_family_activity() -> void:
+ if anger >= 25.0 or caught:
+  return
+ var family: Array = []
+ for n in npcs:
+  if not n.is_uncle and n.target == null and n.investigation_timer <= 0.0 and n.activity_kind.is_empty():
+   family.append(n)
+ if family.is_empty():
+  return
+ var npc: CharacterBody3D = family.pick_random()
+ if npc.is_granny and randf() < 0.45:
+  npc.start_activity("baking", Vector3(-4.2, 0.86, 2.3), randf_range(12.0, 19.0))
+  say("Бабушка пошла лепить пирожки на кухню.", 3.0)
+ else:
+  var bed_point := Vector3(-5.9 if npc.is_granny else -5.3, 3.86, 1.6)
+  npc.start_activity("sleeping", bed_point, randf_range(14.0, 24.0))
+  say(("Бабушка" if npc.is_granny else "Дедушка") + " пошёл спать.", 3.0)
+
 func npc_bark(npc: CharacterBody3D, cue: String) -> void:
  var lines: Array
- if npc.is_granny:
+ if npc.is_uncle:
+  lines=["Дядя Саша: Так, дружок, пора за работу!","Дядя Саша: Полы сами себя не помоют!","Дядя Саша: Сначала порядок, потом гуляй!"]
+ elif npc.is_granny:
   lines=["Бабушка: Антон, я слышала шум!","Бабушка: Ну-ка выходи!","Бабушка: Я тебя найду!"] if cue=="noise" else ["Бабушка: Антон! Я тебя вижу!","Бабушка: Стой, проказник!","Бабушка: Не убегай от меня!"]
  else:
   lines=["Дедушка: Что там грохнуло?","Дедушка: Кто-то ходит по дому...","Дедушка: Сейчас проверю!"] if cue=="noise" else ["Дедушка: Стой на месте!","Дедушка: Попался, Антон!","Дедушка: От меня не уйдёшь!"]
