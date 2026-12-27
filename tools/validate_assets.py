@@ -59,7 +59,7 @@ for name, path in ASSETS.items():
     else:
         nodes = [item.get("name", "") for item in document.get("nodes", [])]
         node_set = set(nodes)
-        for marker in ("Spawn_player", "Spawn_granny", "Spawn_grandpa"):
+        for marker in ("Spawn_player", "Spawn_granny", "Spawn_grandpa", "Spawn_uncle", "Spawn_basement"):
             if marker not in node_set:
                 errors.append(f"House missing marker {marker}")
         breaks = sum(1 for n in nodes if n.startswith("Break_"))
@@ -71,7 +71,7 @@ for name, path in ASSETS.items():
             errors.append(f"House Hide_ count too low: {hides}")
         if lights < 8:
             errors.append(f"House Light_ count too low: {lights}")
-        for col in ("House-col", "StairRamp-colonly", "Railing-col", "FrontDoor-col"):
+        for col in ("House-col", "StairRamp-colonly", "Railing-col", "FrontDoor-col", "Basement-col", "BasementRamp-colonly"):
             if col not in node_set:
                 errors.append(f"House missing collider {col}")
     print(f"OK {name}: {path.stat().st_size:,} bytes, md5={md5}")
