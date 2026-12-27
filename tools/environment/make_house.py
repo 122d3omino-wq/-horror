@@ -132,7 +132,7 @@ for i in range(12):
     basement_steps.box("wood", -6.2, y0 - .06, z0 - .26, -4.7, y0, z0)
     basement_steps.box("darkwood", -6.25, y0, z0 - .04, -4.65, y0 + .045, z0)
 # cellar shelves, crates and a cold lamp
-cellar_shelf = furn("BasementShelf")
+cellar_shelf = Node("BasementShelf-col")
 for y in (-2.45, -1.65):
     cellar_shelf.box("wood", -6.55, y, -3.9, -5.05, y + .07, -3.55)
 for i in range(3):
