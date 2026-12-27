@@ -19,6 +19,7 @@ var uncle_active := false
 var activity_kind := ""
 var activity_goal := Vector3.ZERO
 var activity_timer := 0.0
+var stun_timer := 0.0
 var current_animation := ""
 const HALF_HEIGHT := 0.86
 var path := PackedVector3Array()
@@ -329,8 +330,21 @@ func _choose_search_destination() -> void:
    return
  investigation_destination = investigation_point
 
+func stun(duration: float) -> void:
+ stun_timer = maxf(stun_timer, duration)
+ target = null
+ activity_kind = ""
+ velocity = Vector3.ZERO
+
 func _physics_process(delta: float) -> void:
  bark_cooldown = maxf(0.0, bark_cooldown-delta)
+ if stun_timer > 0.0:
+  stun_timer = maxf(0.0, stun_timer-delta)
+  velocity = Vector3.ZERO
+  if model_loaded:
+   _play_best_animation(["idle", "stand"])
+  move_and_slide()
+  return
  var chasing: bool = target != null and is_instance_valid(target) and anger >= 25.0 and not target.get("hidden") and (not is_uncle or uncle_active)
  if chasing and not activity_kind.is_empty():
   activity_kind = ""
