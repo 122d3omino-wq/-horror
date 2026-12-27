@@ -404,7 +404,7 @@ func _physics_process(delta: float) -> void:
    _play_best_animation(["walk", "move"])
    animation_player.speed_scale = 0.92
   else:
-   _play_best_animation(["idle", "stand", "breath"])
+   _play_best_animation(["search", "idle", "stand", "breath"] if is_uncle and investigating else ["idle", "stand", "breath"])
    animation_player.speed_scale = 1.0
  if not model_loaded:
   _animate_fallback(moving,delta)
