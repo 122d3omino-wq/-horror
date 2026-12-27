@@ -8,9 +8,11 @@ PROJECT = ROOT / "Anton-Horror"
 ASSETS = {
     "Granny": PROJECT / "models/characters/granny/Granny.glb",
     "Grandpa": PROJECT / "models/characters/grandpa/Grandpa.glb",
+    "Uncle": PROJECT / "models/characters/uncle/Uncle.glb",
     "House": PROJECT / "models/environment/House.glb",
 }
 EXPECTED_ANIMATIONS = {"Idle-loop", "Walk-loop", "Run-loop", "Catch"}
+UNCLE_ANIMATIONS = EXPECTED_ANIMATIONS | {"Search-loop"}
 # Byte-exact hashes from local approved generators. CI runners (numpy/Blender
 # versions) can change container bytes without changing gameplay structure,
 # so MD5 is advisory only. Structure checks below are the hard gate.
@@ -46,9 +48,10 @@ for name, path in ASSETS.items():
     expected = EXPECTED_MD5[name]
     if md5 != expected:
         print(f"WARN {name} md5 {md5} != pinned {expected} (runner variance OK if structure passes)")
-    if name in ("Granny", "Grandpa"):
+    if name in ("Granny", "Grandpa", "Uncle"):
         animations = {item.get("name") for item in document.get("animations", [])}
-        missing = EXPECTED_ANIMATIONS - animations
+        required_animations = UNCLE_ANIMATIONS if name == "Uncle" else EXPECTED_ANIMATIONS
+        missing = required_animations - animations
         if missing:
             errors.append(f"{name} missing animations: {sorted(missing)}")
         if not document.get("skins"):
