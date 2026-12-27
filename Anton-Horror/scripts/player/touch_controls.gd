@@ -4,6 +4,7 @@ extends Control
 
 signal action_pressed
 signal hide_pressed
+signal slingshot_pressed
 
 const MOVES := ["forward", "back", "left", "right"]
 const LOOK_FROM := 0.38 # share of screen width where camera dragging starts
@@ -15,6 +16,7 @@ const LAYOUT := {
  "back": ["▼", Rect2(105, 600, 84, 84)],
  "sprint": ["БЕГ", Rect2(870, 570, 140, 80)],
  "hide": ["ПРЯТАТЬСЯ", Rect2(1030, 475, 220, 80)],
+ "slingshot": ["РОГАТКА", Rect2(870, 475, 140, 80)],
  "action": ["ДЕЙСТВИЕ", Rect2(1030, 570, 220, 80)],
 }
 
@@ -87,6 +89,8 @@ func _press(index: int, point: Vector2) -> void:
   action_pressed.emit()
  elif key == "hide":
   hide_pressed.emit()
+ elif key == "slingshot":
+  slingshot_pressed.emit()
 
 func _apply() -> void:
  var held := fingers.values()
