@@ -2,6 +2,7 @@ extends CharacterBody3D
 
 const GRANNY_MODEL := "res://models/characters/granny/Granny.glb"
 const GRANDPA_MODEL := "res://models/characters/grandpa/Grandpa.glb"
+const UNCLE_MODEL := "res://models/characters/uncle/Uncle.glb"
 
 var anger := 0.0
 var target: Node3D
@@ -13,6 +14,11 @@ var visual_root: Node3D
 var animation_player: AnimationPlayer
 var model_loaded := false
 var is_granny := false
+var is_uncle := false
+var uncle_active := false
+var activity_kind := ""
+var activity_goal := Vector3.ZERO
+var activity_timer := 0.0
 var current_animation := ""
 const HALF_HEIGHT := 0.86
 var path := PackedVector3Array()
@@ -37,6 +43,8 @@ var fallback_right_arm: Node3D
 func _ready() -> void:
  home = global_position
  is_granny = name == "Бабушка"
+ is_uncle = name == "Дядя Саша"
+ uncle_active = not is_uncle
  floor_snap_length = 0.3
  stuck_from = home
  wander = _feet(home)
@@ -56,7 +64,7 @@ func _create_collision() -> void:
  add_child(collision)
 
 func _load_character_model() -> void:
- var model_path := GRANNY_MODEL if is_granny else GRANDPA_MODEL
+ var model_path := GRANNY_MODEL if is_granny else (UNCLE_MODEL if is_uncle else GRANDPA_MODEL)
  if not ResourceLoader.exists(model_path):
   push_warning("Character model is not in the project yet: " + model_path)
   return
@@ -74,10 +82,10 @@ func _load_character_model() -> void:
  # Both supplied GLBs contain embedded materials and full humanoid rigs.
  # Their local forward axis is +Z; rotate to Godot CharacterBody3D forward (-Z).
  model.rotation_degrees.y = 180.0
- _fit_model_to_capsule(model, 1.78 if is_granny else 1.88)
+ _fit_model_to_capsule(model, 1.78 if is_granny else 1.84 if is_uncle else 1.88)
  _find_animation_player(model)
  if animation_player:
-  _play_best_animation(["idle", "stand", "breath"])
+  _play_best_animation(["search", "idle", "stand", "breath"] if is_uncle and investigating else ["idle", "stand", "breath"])
  model_loaded = true
 
 func _fit_model_to_capsule(model: Node3D, target_height: float) -> void:
@@ -293,6 +301,19 @@ func _wander() -> void:
  wait = randf_range(2,4)
  repath = 0.0
 
+func activate_uncle(point: Vector3) -> void:
+ uncle_active = true
+ anger = maxf(anger, 25.0)
+ set_investigation(point, 8.0)
+
+func start_activity(kind: String, point: Vector3, duration: float) -> void:
+ activity_kind = kind
+ activity_goal = point
+ activity_timer = duration
+ target = null
+ investigation_timer = 0.0
+ repath = 0.0
+
 func set_investigation(point: Vector3, duration: float) -> void:
  investigation_point = point
  investigation_destination = point
@@ -310,9 +331,17 @@ func _choose_search_destination() -> void:
 
 func _physics_process(delta: float) -> void:
  bark_cooldown = maxf(0.0, bark_cooldown-delta)
- var chasing: bool = target != null and is_instance_valid(target) and anger >= 25.0 and not target.get("hidden")
+ var chasing: bool = target != null and is_instance_valid(target) and anger >= 25.0 and not target.get("hidden") and (not is_uncle or uncle_active)
+ if chasing and not activity_kind.is_empty():
+  activity_kind = ""
+  activity_timer = 0.0
+ if not chasing and not activity_kind.is_empty():
+  activity_timer -= delta
+  if activity_timer <= 0.0:
+   activity_kind = ""
+   repath = 0.0
  var investigating: bool = not chasing and investigation_timer > 0.0
- var goal: Vector3 = _feet(target.global_position) if chasing else (_feet(investigation_destination) if investigating else wander)
+ var goal: Vector3 = _feet(target.global_position) if chasing else (_feet(investigation_destination) if investigating else (_feet(activity_goal) if not activity_kind.is_empty() else wander))
  repath -= delta
  if repath <= 0.0:
   path = _path_to(goal)
@@ -323,6 +352,8 @@ func _physics_process(delta: float) -> void:
  var away := _flat(goal-global_position) > 0.45 or absf(goal.y-_feet(global_position).y) > 1.0
  var moving := away and path_index < path.size()
  var speed := 2.9 if chasing else 0.9
+ if not activity_kind.is_empty():
+  speed = 0.75
  if moving:
   var direction := path[path_index] - global_position
   direction.y = 0.0
