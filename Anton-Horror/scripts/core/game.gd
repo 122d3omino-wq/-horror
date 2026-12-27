@@ -26,6 +26,9 @@ const ANGER_DECAY_DELAY:=12.0
 const NOISE_MEMORY_SECONDS:=18.0
 const LAST_SEEN_MEMORY_SECONDS:=12.0
 var activity_schedule := 28.0
+var cleaning_task_active := false
+var cleaning_task_done := 0
+var cleaning_task_total := 3
 
 func _ready():
  randomize()
@@ -62,6 +65,7 @@ func build_house() -> void:
  house.name = "House"
  house.set_script(HOUSE_SCRIPT)
  house.connect("noise", Callable(self, "_on_house_noise"))
+ house.connect("task_progress", Callable(self, "_on_cleaning_progress"))
  add_child(house)
 
 func house_spawn(marker_name: String, body_offset: float, fallback: Vector3) -> Vector3:
@@ -352,6 +356,8 @@ func interact_action() -> void:
  if hit.is_empty():
   return
  if house != null:
+  if cleaning_task_active and house.call("clean_from_collider",hit.collider):
+   return
   house.call("break_from_collider",hit.collider)
 
 func toggle_hide() -> void:
@@ -422,6 +428,7 @@ func _on_house_noise(_where: Vector3, item_name: String) -> void:
   for n in npcs:
    if n.is_uncle and not n.uncle_active:
     n.activate_uncle(_where)
+    _assign_uncle_task()
     say("Дядя Саша: За бардак будешь отрабатывать!",4.0)
  anger = minf(100.0,anger + 35.0)
  anger_decay_delay = ANGER_DECAY_DELAY
@@ -467,7 +474,7 @@ func _process(d):
  elif anger>0.0:
   anger=maxf(0.0,anger-ANGER_DECAY*d)
  hud.get_node("Message").text=msg if msg_time>0 else ""
- hud.get_node("Status").text="Раздражение: %d%%  |  Беспорядок: %d" %[int(anger),chaos]
+ hud.get_node("Status").text="Раздражение: %d%%  |  Беспорядок: %d%s" %[int(anger),chaos,("  |  Уборка: %d/%d" %[cleaning_task_done,cleaning_task_total]) if cleaning_task_active else ""]
  var chase_active:=false
  for n in npcs:
   n.anger=anger
@@ -515,6 +522,26 @@ func _schedule_family_activity() -> void:
   var bed_point := Vector3(-5.9 if npc.is_granny else -5.3, 3.86, 1.6)
   npc.start_activity("sleeping", bed_point, randf_range(14.0, 24.0))
   say(("Бабушка" if npc.is_granny else "Дедушка") + " пошёл спать.", 3.0)
+
+
+func _assign_uncle_task() -> void:
+ if house == null or cleaning_task_active:
+  return
+ cleaning_task_active = true
+ cleaning_task_done = 0
+ house.call("create_cleaning_task")
+ say("ЗАДАНИЕ ДЯДИ САШИ: вымой три грязных пятна. Подойди и нажми E.", 6.0)
+
+func _on_cleaning_progress(done: int, total: int) -> void:
+ cleaning_task_done = done
+ cleaning_task_total = total
+ if done >= total:
+  cleaning_task_active = false
+  anger = maxf(0.0, anger - 30.0)
+  anger_decay_delay = 0.0
+  say("Дядя Саша: Ладно, на этот раз свободен. Полы чистые!", 5.0)
+ else:
+  say("Уборка: %d/%d" % [done, total], 2.5)
 
 func npc_bark(npc: CharacterBody3D, cue: String) -> void:
  var lines: Array
