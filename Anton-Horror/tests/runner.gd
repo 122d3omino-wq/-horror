@@ -63,7 +63,7 @@ func _ready() -> void:
  for animation_name in required_animations:
   granny_has_animations = granny_has_animations and game.npcs[0].animation_player != null and game.npcs[0].animation_player.has_animation(animation_name)
   grandpa_has_animations = grandpa_has_animations and game.npcs[1].animation_player != null and game.npcs[1].animation_player.has_animation(animation_name)
- var uncle_has_animations := game.npcs[2].animation_player != null and game.npcs[2].animation_player.has_animation("Search-loop")
+ var uncle_has_animations: bool = game.npcs[2].animation_player != null and game.npcs[2].animation_player.has_animation("Search-loop")
  check(granny_has_animations and grandpa_has_animations and uncle_has_animations, "all imported character animations are available in Godot (Granny: %s; Grandpa: %s; Uncle: %s)" % [granny_animations, grandpa_animations, uncle_animations])
  check(game.house.get_node_or_null("Spawn_basement") != null, "basement spawn marker exists")
  game.start_game()
