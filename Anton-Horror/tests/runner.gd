@@ -247,6 +247,15 @@ func _ready() -> void:
  await frames(60)
  check(game.anger < anger_before_decay, "unresolved agitation decays over time")
 
+ # Slingshot
+ var ammo_before: int = game.slingshot_ammo
+ game.use_slingshot()
+ check(game.slingshot_ammo == ammo_before - 1, "slingshot consumes one stone per shot")
+ game.npcs[0].stun(1.0)
+ check(game.npcs[0].stun_timer > 0.0, "slingshot stun state is applied to an NPC")
+ await frames(65)
+ check(game.npcs[0].stun_timer == 0.0, "slingshot stun expires automatically")
+
  # Caught screen, restart, menu
  for button_name in ["Restart", "MainMenu"]:
   if not game.started:
