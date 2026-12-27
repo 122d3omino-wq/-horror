@@ -19,6 +19,7 @@ UNCLE_ANIMATIONS = EXPECTED_ANIMATIONS | {"Search-loop"}
 EXPECTED_MD5 = {
     "Granny": "45bd17460a4bb575f169ecee3dc925af",
     "Grandpa": "f12aaa9477eb039a5d4bab9cfb3fb854",
+    "Uncle": "9f384f61088c29f26898590ed7c4811c",
     "House": "9486e4f9584d74bc63fcc1f8c9d9b72f",
 }
 
