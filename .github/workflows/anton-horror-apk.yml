@@ -137,3 +137,14 @@ jobs:
             Anton-Horror/build/Anton.apk
             Anton-Horror/build/Anton.apk.sha256
           if-no-files-found: error
+
+      - name: Upload generated 3D models
+        uses: actions/upload-artifact@v4
+        with:
+          name: ANTON-Generated-Models
+          path: |
+            Anton-Horror/models/characters/granny/Granny.glb
+            Anton-Horror/models/characters/grandpa/Grandpa.glb
+            Anton-Horror/models/characters/uncle/Uncle.glb
+            Anton-Horror/models/environment/House.glb
+          if-no-files-found: error
