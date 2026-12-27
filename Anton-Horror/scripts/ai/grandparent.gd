@@ -86,7 +86,7 @@ func _load_character_model() -> void:
  _fit_model_to_capsule(model, 1.78 if is_granny else 1.84 if is_uncle else 1.88)
  _find_animation_player(model)
  if animation_player:
-  _play_best_animation(["search", "idle", "stand", "breath"] if is_uncle and investigating else ["idle", "stand", "breath"])
+  _play_best_animation(["idle", "stand", "breath"])
  model_loaded = true
 
 func _fit_model_to_capsule(model: Node3D, target_height: float) -> void:
