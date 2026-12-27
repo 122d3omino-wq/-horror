@@ -124,7 +124,7 @@ func clean_from_collider(collider: Object) -> bool:
  var node := collider as Node
  while node != null and node != self:
   if node is Node3D and node.name.begins_with("CleaningSpot_"):
-   cleaning_spots.erase(node)
+   cleaning_spots.erase(node as Node3D)
    node.queue_free()
    task_progress.emit(3 - cleaning_spots.size(), 3)
    return true
