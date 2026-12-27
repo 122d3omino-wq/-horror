@@ -521,7 +521,7 @@ func _schedule_family_activity() -> void:
  else:
   var bed_point := Vector3(-5.9 if npc.is_granny else -5.3, 3.86, 1.6)
   npc.start_activity("sleeping", bed_point, randf_range(14.0, 24.0))
-  say(("Бабушка" if npc.is_granny else "Дедушка") + " пошёл спать.", 3.0)
+  say("Бабушка пошла спать." if npc.is_granny else "Дедушка пошёл спать.", 3.0)
 
 
 func _assign_uncle_task() -> void:
