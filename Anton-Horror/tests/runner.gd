@@ -52,16 +52,20 @@ func _ready() -> void:
  check(game.house.get("breakables").size() == 39, "39 breakable props are registered")
  check(game.house.get("hide_spots").size() == 11, "11 hiding spots are registered")
  check(game.house.find_children("*","StaticBody3D",true,false).size() >= 44, "house collision meshes and breakable hitboxes are imported")
- check(game.npcs.size() == 2 and game.npcs[0].model_loaded and game.npcs[1].model_loaded, "Granny and Grandpa GLBs are loaded")
+ check(game.npcs.size() == 3 and game.npcs[0].model_loaded and game.npcs[1].model_loaded and game.npcs[2].model_loaded, "Granny, Grandpa and Uncle Sasha GLBs are loaded")
+ check(game.npcs[2].is_uncle and not game.npcs[2].uncle_active, "Uncle Sasha waits for repeated noise before activating")
  var granny_animations: Array = game.npcs[0].animation_player.get_animation_list() if game.npcs[0].animation_player != null else []
  var grandpa_animations: Array = game.npcs[1].animation_player.get_animation_list() if game.npcs[1].animation_player != null else []
- var required_animations := ["Idle", "Walk", "Run", "Catch"]
+ var uncle_animations: Array = game.npcs[2].animation_player.get_animation_list() if game.npcs[2].animation_player != null else []
+ var required_animations := ["Idle-loop", "Walk-loop", "Run-loop", "Catch"]
  var granny_has_animations := true
  var grandpa_has_animations := true
  for animation_name in required_animations:
   granny_has_animations = granny_has_animations and game.npcs[0].animation_player != null and game.npcs[0].animation_player.has_animation(animation_name)
   grandpa_has_animations = grandpa_has_animations and game.npcs[1].animation_player != null and game.npcs[1].animation_player.has_animation(animation_name)
- check(granny_has_animations and grandpa_has_animations, "all imported character animations are available in Godot (Granny: %s; Grandpa: %s)" % [granny_animations, grandpa_animations])
+ var uncle_has_animations := game.npcs[2].animation_player != null and game.npcs[2].animation_player.has_animation("Search-loop")
+ check(granny_has_animations and grandpa_has_animations and uncle_has_animations, "all imported character animations are available in Godot (Granny: %s; Grandpa: %s; Uncle: %s)" % [granny_animations, grandpa_animations, uncle_animations])
+ check(game.house.get_node_or_null("Spawn_basement") != null, "basement spawn marker exists")
  game.start_game()
  check(AudioManager.music_mode=="gameplay", "menu music transitions to gameplay score")
  await frames(30)
@@ -224,12 +228,17 @@ func _ready() -> void:
  p.pitch = -0.68
  p.get_node("Head").rotation.x = -0.68
  await frames(3)
+ game.chaos = 2
  var chaos_before: int = game.chaos
  for npc in game.npcs:
   npc.bark_cooldown=0.0
  game.interact_action()
  check(game.chaos == chaos_before + 1, "action button breaks an imported house prop")
- check(game.anger >= 25.0 and game.npcs[0].investigation_timer > 0.0, "breaking a prop alerts both grandparents")
+ check(game.anger >= 25.0 and game.npcs[0].investigation_timer > 0.0, "breaking a prop alerts the grandparents")
+ check(game.npcs[2].uncle_active and game.cleaning_task_active and game.house.cleaning_spots.size() == 3, "third noise activates Uncle Sasha and assigns floor cleaning")
+ for spot in game.house.cleaning_spots.duplicate():
+  game.house.clean_from_collider(spot.get_node("CleaningTarget"))
+ check(not game.cleaning_task_active and game.cleaning_task_done == 3, "cleaning all three spots completes Uncle Sasha's punishment")
  check(game.anger_decay_delay >= 11.9, "alarm remains active after the player makes noise")
  game.npc_bark(game.npcs[0],"noise")
  check(game.msg.begins_with("Бабушка:"), "grandparent has original Russian subtitle barks")
