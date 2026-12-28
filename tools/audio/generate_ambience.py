@@ -5,7 +5,7 @@ from pathlib import Path
 
 RATE = 22050
 DURATION = 40.0
-ROOT = Path(__file__).resolve().parents[1] / "Anton-Horror" / "audio"
+ROOT = Path(__file__).resolve().parents[2] / "Anton-Horror" / "audio"
 ROOT.mkdir(parents=True, exist_ok=True)
 rng = random.Random(231223)
 N = int(RATE * DURATION)
@@ -79,6 +79,64 @@ for i in range(N):
     music_r.append(math.tanh(right*1.65)*fade*0.78)
 write_wav("horror_music.wav",music_l,music_r)
 
+# Original menu theme: softer bell-like notes over a warm, unsettled drone.
+MENU_DURATION=32.0
+menu_l=[]; menu_r=[]
+menu_roots=(55.0,49.0,58.27,46.25)
+menu_notes=(392.0,349.23,311.13,369.99,293.66,349.23,415.30,311.13)
+menu_events=[(i*2.0,menu_notes[i%len(menu_notes)]) for i in range(16)]
+for i in range(int(RATE*MENU_DURATION)):
+    t=i/RATE
+    root=menu_roots[int(t//8.0)%len(menu_roots)]
+    swell=.72+.28*math.sin(2*math.pi*t/19.0)
+    pad=(.075*math.sin(2*math.pi*root*t)+.035*math.sin(2*math.pi*root*1.5*t+.4))
+    bell_l=bell_r=0.0
+    for start,f in menu_events:
+        age=t-start
+        if 0.0<=age<2.0:
+            env=(1.0-math.exp(-age*9.0))*math.exp(-age*1.7)
+            tone=math.sin(2*math.pi*f*age)+.24*math.sin(2*math.pi*f*2.01*age+.2)
+            note=tone*.075*env
+            bell_l+=note
+            bell_r+=note*.83
+    air=.012*math.sin(2*math.pi*82.4*t+math.sin(t*.21))
+    left=math.tanh((pad*swell+bell_l+air)*1.6)*.82
+    right=math.tanh((pad*.94*swell+bell_r+air*.91)*1.6)*.82
+    menu_l.append(left); menu_r.append(right)
+write_wav("menu_music.wav",menu_l,menu_r)
+
+# Original chase cue: 100 BPM pulsing bass, a hard heartbeat and a dissonant
+# eight-step motif. Forty beats make the 24-second loop land on the downbeat.
+CHASE_DURATION = 24.0
+chase_l=[]; chase_r=[]
+motif=(110.0,130.81,146.83,110.0,164.81,146.83,130.81,98.0)
+bass_roots=(55.0,58.27,49.0,65.41,55.0)
+for i in range(int(RATE*CHASE_DURATION)):
+    t=i/RATE
+    beat_position=t*(100.0/60.0)
+    beat=int(beat_position)
+    phase=beat_position-beat
+    root=bass_roots[(beat//8)%len(bass_roots)]
+    bass=(0.105+0.025*math.sin(2*math.pi*t*.17))*math.sin(2*math.pi*root*t)
+    sub=0.065*math.sin(2*math.pi*(root*.5)*t+0.15*math.sin(t*2.1))
+    kick=0.0
+    if beat%4==0:
+        kick=0.30*math.exp(-phase*19.0)*math.sin(2*math.pi*(76.0-35.0*phase)*phase*0.6)
+    snare=0.0
+    if beat%4==2:
+        snap=math.sin(2*math.pi*(860.0+80.0*math.sin(t*9.0))*phase)
+        rattle=math.sin(2*math.pi*1310.0*t)*math.sin(2*math.pi*47.0*t)
+        snare=(snap*.10+rattle*.065)*math.exp(-phase*12.0)
+    note=motif[beat%len(motif)]
+    note_env=math.exp(-phase*5.5)
+    alarm=(math.sin(2*math.pi*note*t)+.43*math.sin(2*math.pi*note*1.5*t+.3))
+    alarm*=.055*note_env
+    pulse=.035*math.sin(2*math.pi*root*2*t)*(0.5+0.5*math.sin(2*math.pi*beat_position))**5
+    left=math.tanh((bass+sub+kick+snare+alarm+pulse)*1.7)*.78
+    right=math.tanh((bass*.94+sub+kick*.92+snare*.78+alarm*.88-pulse)*1.7)*.78
+    chase_l.append(left); chase_r.append(right)
+write_wav("chase_music.wav",chase_l,chase_r)
+
 # House ambience: soft filtered air, low structural resonance, irregular creaks
 # and occasional distant knocks. Kept below the score so it does not mask it.
 air_l=[]; air_r=[]
@@ -115,3 +173,19 @@ def sfx(name, seconds, fn):
     write_wav(name,a,b)
 sfx("wood_knock.wav",.55,lambda t: (math.exp(-t*11)*(.55*math.sin(2*math.pi*68*t)+.18*math.sin(2*math.pi*113*t))))
 sfx("door_creak.wav",1.8,lambda t: (math.sin(math.pi*t/1.8)**1.6)*(.25*math.sin(2*math.pi*(92+22*math.sin(t*2))*t)+.08*math.sin(2*math.pi*181*t)))
+
+# Glass/ceramic break cue: a short high clatter followed by lower debris.
+def break_glass(t):
+    burst=math.exp(-t*14)
+    high=0.36*math.sin(2*math.pi*(1700+700*math.exp(-t*9))*t)
+    clatter=0.22*math.sin(2*math.pi*(2300+310*t)*t)*math.sin(2*math.pi*37*t)
+    debris=0.16*math.sin(2*math.pi*(215-35*t)*t)*math.exp(-t*7)
+    return burst*(high+clatter)+debris
+sfx("break_glass.wav",0.72,break_glass)
+
+# A duller wooden/metal prop break for furniture and objects.
+def break_prop(t):
+    impact=math.exp(-t*9)*math.sin(2*math.pi*(98-25*t)*t)
+    splinters=0.11*math.sin(2*math.pi*(680+220*t)*t)*math.exp(-t*18)
+    return impact*0.8+splinters
+sfx("break_prop.wav",0.55,break_prop)
